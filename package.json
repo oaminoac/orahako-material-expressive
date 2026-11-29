@@ -1,0 +1,32 @@
+{
+  "name": "orahako-material-expressive",
+  "version": "1.0.8",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "packageManager": "pnpm@12.14.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "pack:plugin": "orahako pack ."
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "0.4.0",
+    "@orahako/sdk": "0.1.1",
+    "@orahako/ui-primitives": "0.1.1",
+    "lucide-react": "1.17.0",
+    "motion": "12.42.2",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "sonner": "2.0.7"
+  },
+  "devDependencies": {
+    "@cordisjs/core": "3.18.1",
+    "@orahako/cli": "0.1.1",
+    "@types/node": "25.9.1",
+    "@types/react": "19.2.15",
+    "@types/react-dom": "19.2.3",
+    "typescript": "6.0.3",
+    "vitest": "4.1.11"
+  }
+}

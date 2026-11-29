@@ -1,0 +1,289 @@
+:root {
+  --m3e-active: 1;
+  --md-sys-shape-corner-none: 0px;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-large-increased: 20px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-extra-large-increased: 32px;
+  --md-sys-shape-corner-extra-extra-large: 48px;
+  --md-sys-shape-corner-full: 9999px;
+  --md-sys-state-hover-opacity: 0.08;
+  --md-sys-state-focus-opacity: 0.1;
+  --md-sys-state-pressed-opacity: 0.1;
+  --md-sys-state-dragged-opacity: 0.16;
+  --md-sys-motion-spring-fast-spatial: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --md-sys-motion-spring-default-spatial: cubic-bezier(0.22, 1.25, 0.36, 1);
+  --md-sys-motion-effects: cubic-bezier(0.2, 0, 0, 1);
+}
+
+body {
+  background-color: var(--md-sys-color-surface, var(--background));
+  color: var(--md-sys-color-on-surface, var(--foreground));
+}
+
+h1, h2, h3,
+[data-slot="card-title"],
+[data-slot="dialog-title"],
+[data-slot="drawer-title"],
+[data-slot="sheet-title"] {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+[data-slot="card"] {
+  background-color: var(--md-sys-color-surface-container-low, var(--card));
+  color: var(--md-sys-color-on-surface, var(--card-foreground));
+  border-color: color-mix(in srgb, var(--md-sys-color-outline-variant, var(--border)) 48%, transparent);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: background-color 180ms var(--md-sys-motion-effects), border-radius 240ms var(--md-sys-motion-spring-fast-spatial), box-shadow 180ms var(--md-sys-motion-effects);
+}
+
+/* Stock API v1 settings and profile pages use the same section/card structure. */
+:is([data-page="settings"], [data-page="me"]) > section {
+  gap: 12px;
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > h2 {
+  padding-inline: 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] {
+  /* Only the rows own the silhouette; the generic card must not clip their corners. */
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] {
+  padding: 0;
+  gap: 2px;
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > * {
+  min-block-size: 56px;
+  min-inline-size: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > :first-child {
+  border-start-start-radius: var(--md-sys-shape-corner-large);
+  border-start-end-radius: var(--md-sys-shape-corner-large);
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > :last-child {
+  border-end-start-radius: var(--md-sys-shape-corner-large);
+  border-end-end-radius: var(--md-sys-shape-corner-large);
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > :is(a, button):active {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, var(--md-sys-color-surface-container));
+}
+
+[data-page="settings"] [data-category-id] .truncate {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] {
+  gap: 2px;
+  max-width: 100%;
+}
+
+[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"] {
+  min-block-size: 2.25rem;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:first-child {
+  border-start-start-radius: var(--md-sys-shape-corner-full);
+  border-end-start-radius: var(--md-sys-shape-corner-full);
+}
+
+[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:last-child {
+  border-start-end-radius: var(--md-sys-shape-corner-full);
+  border-end-end-radius: var(--md-sys-shape-corner-full);
+}
+
+[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"][data-state="on"] {
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+[data-page="settings"] > section > [data-slot="card"] > [data-slot="card-content"] > :has(> [data-slot="toggle-group"]) {
+  flex-wrap: wrap;
+}
+
+[data-slot="button"] {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: border-radius 240ms var(--md-sys-motion-spring-fast-spatial), transform 220ms var(--md-sys-motion-spring-fast-spatial), background-color 150ms var(--md-sys-motion-effects), color 150ms var(--md-sys-motion-effects);
+}
+
+[data-slot="button"]:not(:disabled):active {
+  border-radius: var(--md-sys-shape-corner-small);
+  transform: scale(0.97);
+}
+
+[data-slot="button"][data-variant="default"] {
+  background-color: var(--md-sys-color-primary, var(--primary));
+  color: var(--md-sys-color-on-primary, var(--primary-foreground));
+}
+
+[data-slot="button"][data-variant="secondary"] {
+  background-color: var(--md-sys-color-secondary-container, var(--secondary));
+  color: var(--md-sys-color-on-secondary-container, var(--secondary-foreground));
+}
+
+[data-slot="button"][data-variant="outline"] {
+  border-color: var(--md-sys-color-outline-variant, var(--border));
+  background-color: transparent;
+}
+
+[data-slot="button"]:focus-visible,
+[data-slot="tabs-trigger"]:focus-visible,
+[data-slot="switch"]:focus-visible,
+[data-slot="checkbox"]:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary, var(--ring));
+  outline-offset: 2px;
+}
+
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"] {
+  border-radius: var(--md-sys-shape-corner-large);
+  background-color: var(--md-sys-color-surface-container-highest, var(--muted));
+  border-color: transparent;
+  transition: border-radius 220ms var(--md-sys-motion-spring-fast-spatial), background-color 150ms var(--md-sys-motion-effects), border-color 150ms var(--md-sys-motion-effects);
+}
+
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible {
+  border-color: var(--md-sys-color-primary, var(--primary));
+  background-color: var(--md-sys-color-surface-container-low, var(--card));
+}
+
+[data-slot="badge"] {
+  border-radius: var(--md-sys-shape-corner-medium);
+  font-weight: 600;
+  padding-inline: 0.65rem;
+}
+
+[data-slot="tabs-list"] {
+  background-color: var(--md-sys-color-surface-container-high, var(--muted));
+  border-radius: var(--md-sys-shape-corner-full);
+  padding: 4px;
+  gap: 2px;
+}
+
+[data-slot="tabs-trigger"] {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-weight: 600;
+  transition: background-color 160ms var(--md-sys-motion-effects), color 160ms var(--md-sys-motion-effects), border-radius 220ms var(--md-sys-motion-spring-fast-spatial), transform 200ms var(--md-sys-motion-spring-fast-spatial);
+}
+
+[data-slot="tabs-trigger"][data-state="active"] {
+  background-color: var(--md-sys-color-primary, var(--primary));
+  color: var(--md-sys-color-on-primary, var(--primary-foreground));
+  box-shadow: none;
+}
+
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"] {
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background-color: var(--md-sys-color-surface-container-high, var(--popover));
+  border-color: color-mix(in srgb, var(--md-sys-color-outline-variant, var(--border)) 60%, transparent);
+}
+
+[data-slot="dropdown-menu-item"],
+[data-slot="select-item"] {
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+[data-slot="switch"] {
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+[data-slot="switch"]:active [data-slot="switch-thumb"] {
+  transform: scale(1.18);
+}
+
+[data-slot="progress"] {
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-secondary-container, var(--secondary));
+}
+
+[data-slot="sidebar-menu-button"] {
+  border-radius: var(--md-sys-shape-corner-full);
+  padding-inline: 14px;
+}
+
+[data-slot="sidebar-menu-button"][data-active="true"] {
+  background-color: var(--md-sys-color-secondary-container, var(--sidebar-accent));
+  color: var(--md-sys-color-on-secondary-container, var(--sidebar-accent-foreground));
+  font-weight: 700;
+}
+
+nav[aria-label="Primary"] {
+  background-color: var(--md-sys-color-surface-container, var(--background)) !important;
+  border-top: none !important;
+}
+
+nav[aria-label="Primary"] > a > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 32px;
+  border-radius: 9999px;
+  transition: background-color 160ms var(--md-sys-motion-effects), transform 260ms var(--md-sys-motion-spring-default-spatial);
+}
+
+nav[aria-label="Primary"] > a[aria-current="page"] > span:first-child {
+  background-color: var(--md-sys-color-secondary-container, var(--secondary));
+  color: var(--md-sys-color-on-secondary-container, var(--secondary-foreground));
+}
+
+nav[aria-label="Primary"] > a:active > span:first-child {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="button"],
+  [data-slot="card"],
+  [data-slot="tabs-trigger"],
+  [data-slot="switch"],
+  nav[aria-label="Primary"] > a > span:first-child {
+    transition-duration: 0.01ms !important;
+  }
+  [data-slot="button"]:not(:disabled):active {
+    transform: none !important;
+  }
+}
