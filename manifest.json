@@ -1,7 +1,7 @@
 {
-  "id": "orahako.material-expressive",
+  "id": "community.material-expressive",
   "name": "Material 3 Expressive",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "apiVersion": 1,
   "kind": "shell",
   "entry": "dist/index.js",
@@ -10,5 +10,8 @@
   "inject": ["ui", "slots", "router", "navigation", "i18n", "settings", "storage", "native", "packageRuntime"],
   "optionalInject": ["appearance"],
   "providerIndependent": true,
+  "author": "oaminoac",
+  "homepage": "https://github.com/oaminoac/orahako-material-expressive",
+  "categories": ["theme", "shell"],
   "description": "Material 3 Expressive 主题、界面、弹簧动效与交互实验室。原生震动和壁纸取色在支持的宿主上可用。"
 }

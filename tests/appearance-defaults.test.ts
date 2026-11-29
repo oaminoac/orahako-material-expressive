@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
+import manifest from "../manifest.json"
 import { applyExpressiveAppearanceDefaults } from "../src/appearance-defaults"
 
-const expressive = "orahako.material-expressive:expressive"
+const expressive = `${manifest.id}:expressive`
 
 function fixture(shell?: string, theme?: string) {
   const data = new Map<string, string>()

@@ -46,7 +46,7 @@ declare module "@orahako/sdk" {
   }
 }
 
-export const MATERIAL_EXPRESSIVE_PLUGIN_ID = "orahako.material-expressive"
+export const MATERIAL_EXPRESSIVE_PLUGIN_ID = manifestJson.id
 export const MATERIAL_EXPRESSIVE_SHELL_ID = "expressive"
 export const MATERIAL_EXPRESSIVE_THEME_ID = "expressive"
 
