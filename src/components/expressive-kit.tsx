@@ -8,7 +8,7 @@ import {
 } from "react"
 import { AnimatePresence, motion, useAnimationFrame, useReducedMotion } from "motion/react"
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react"
-import type { NativeHapticEffect, NativeHapticPreset } from "../haptics"
+import type { NativeHapticEffect } from "../haptics"
 import { m3Spring, M3_LOADING_MORPH_SPRING, M3_SHAPE_CORNERS, type M3MotionSchemeName } from "../motion"
 import {
   DEFAULT_LOADING_SHAPES,
@@ -19,7 +19,6 @@ import {
 
 export interface ExpressiveHapticHooks {
   readonly perform?: (effect: NativeHapticEffect) => void
-  readonly compose?: (preset: NativeHapticPreset) => void
 }
 
 // ============================================================================
@@ -567,7 +566,7 @@ export function ConnectedButtonGroup<T extends string = string>({
             onPointerCancel={() => setPressedIdx(null)}
             onClick={() => {
               if (!isSelected) {
-                haptics?.perform?.("segmentTick")
+                haptics?.perform?.("segment")
                 onChange(opt.value)
               }
             }}
@@ -757,7 +756,7 @@ export function SplitButton({
                 type="button"
                 data-m3e-ripple=""
                 onClick={() => {
-                  haptics?.perform?.("segmentTick")
+                  haptics?.perform?.("segment")
                   setOpen(false)
                   action.onSelect()
                 }}
@@ -880,7 +879,7 @@ export function ExpandableFabMenu({
         data-m3e-ripple=""
         onClick={() => {
           const next = !open
-          haptics?.compose?.(next ? "expand" : "springBounce")
+          haptics?.perform?.(next ? "toggleOn" : "toggleOff")
           setOpen(next)
         }}
         animate={{
@@ -978,7 +977,7 @@ export function FloatingToolbar({
           whileTap={{ scale: 0.92 }}
           transition={m3Spring(motionScheme, "fastSpatial")}
           onClick={() => {
-            haptics?.perform?.("segmentTick")
+            haptics?.perform?.("segment")
             action.onClick()
           }}
           style={{

@@ -6,20 +6,16 @@ export interface ExpressivePreferencesState {
   readonly seedHex: string
   readonly variant: M3ColorVariant
   readonly contrast: M3ContrastLevel
-  readonly followSystemWallpaper: boolean
   readonly motionScheme: M3MotionSchemeName
   readonly hapticsEnabled: boolean
-  readonly hapticIntensity: number
   readonly rippleEnabled: boolean
   readonly railExpanded: boolean
 }
 
 const DEFAULT_PREFERENCES: ExpressivePreferencesState = {
   ...DEFAULT_M3_THEME,
-  followSystemWallpaper: false,
   motionScheme: "expressive",
   hapticsEnabled: true,
-  hapticIntensity: 1,
   rippleEnabled: true,
   railExpanded: false,
 }
@@ -29,23 +25,28 @@ export const expressiveStore = defineStore({
   persist: {
     key: "preferences",
     mode: "local",
-    version: 2,
+    version: 3,
     migrate(persisted, version) {
-      if (version !== 1 || !persisted || typeof persisted !== "object") return DEFAULT_PREFERENCES
-      const previous = { ...DEFAULT_PREFERENCES, ...persisted } as ExpressivePreferencesState
-      if (
+      if ((version !== 1 && version !== 2) || !persisted || typeof persisted !== "object") {
+        return DEFAULT_PREFERENCES
+      }
+      const previous = persisted as Partial<ExpressivePreferencesState> & {
+        followSystemWallpaper?: boolean
+      }
+      const wasOldWallpaperDefault =
+        version === 1 &&
         previous.seedHex === "#4D8800" &&
         previous.variant === "expressive" &&
         previous.followSystemWallpaper
-      ) {
-        return {
-          ...previous,
-          seedHex: DEFAULT_M3_THEME.seedHex,
-          variant: DEFAULT_M3_THEME.variant,
-          followSystemWallpaper: false,
-        }
+      return {
+        seedHex: (wasOldWallpaperDefault ? undefined : previous.seedHex) ?? DEFAULT_PREFERENCES.seedHex,
+        variant: (wasOldWallpaperDefault ? undefined : previous.variant) ?? DEFAULT_PREFERENCES.variant,
+        contrast: previous.contrast ?? DEFAULT_PREFERENCES.contrast,
+        motionScheme: previous.motionScheme ?? DEFAULT_PREFERENCES.motionScheme,
+        hapticsEnabled: previous.hapticsEnabled ?? DEFAULT_PREFERENCES.hapticsEnabled,
+        rippleEnabled: previous.rippleEnabled ?? DEFAULT_PREFERENCES.rippleEnabled,
+        railExpanded: previous.railExpanded ?? DEFAULT_PREFERENCES.railExpanded,
       }
-      return previous
     },
   },
   actions: {
@@ -58,18 +59,11 @@ export const expressiveStore = defineStore({
     setContrast(ctx, contrast: M3ContrastLevel) {
       ctx.set((prev) => ({ ...prev, contrast }))
     },
-    setFollowSystemWallpaper(ctx, followSystemWallpaper: boolean) {
-      ctx.set((prev) => ({ ...prev, followSystemWallpaper }))
-    },
     setMotionScheme(ctx, motionScheme: M3MotionSchemeName) {
       ctx.set((prev) => ({ ...prev, motionScheme }))
     },
     setHapticsEnabled(ctx, hapticsEnabled: boolean) {
       ctx.set((prev) => ({ ...prev, hapticsEnabled }))
-    },
-    setHapticIntensity(ctx, intensity: number) {
-      const clamped = Math.min(1, Math.max(0.25, Math.round(intensity * 20) / 20))
-      ctx.set((prev) => ({ ...prev, hapticIntensity: clamped }))
     },
     setRippleEnabled(ctx, rippleEnabled: boolean) {
       ctx.set((prev) => ({ ...prev, rippleEnabled }))
@@ -82,7 +76,6 @@ export const expressiveStore = defineStore({
         ...prev,
         seedHex: normalizeHex(payload.seedHex, prev.seedHex),
         variant: payload.variant,
-        followSystemWallpaper: false,
       }))
     },
     resetDefaults(ctx) {

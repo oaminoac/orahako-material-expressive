@@ -1,14 +1,11 @@
 import { useEffect, useRef } from "react"
 import { toast, useSonner, type ToastT } from "sonner"
-import type { DerivedComponentProps, ObservableSource } from "@orahako/sdk"
+import type { DerivedComponentProps } from "@orahako/sdk"
 import { buildM3DynamicPaletteCss } from "./color-engine"
-import type { ExpressiveHapticsController, NativeDynamicColors } from "./haptics"
+import type { ExpressiveHapticsController } from "./haptics"
 import type { ExpressiveStoreInstance } from "./store"
 
 export interface ExpressiveOverlayInject {
-  readonly hooks: {
-    readonly wallpaperColors: ObservableSource<NativeDynamicColors | null>
-  }
   readonly haptics: ExpressiveHapticsController
   readonly activeThemeId: string
 }
@@ -53,29 +50,21 @@ function spawnRipple(target: HTMLElement, clientX: number, clientY: number): voi
 
 export function ExpressiveRuntimeOverlay({
   useStore,
-  useWallpaperColors,
   haptics,
   activeThemeId,
 }: ExpressiveOverlayProps) {
   const seedHex = useStore((s) => s.seedHex)
   const variant = useStore((s) => s.variant)
   const contrast = useStore((s) => s.contrast)
-  const followSystemWallpaper = useStore((s) => s.followSystemWallpaper)
   const hapticsEnabled = useStore((s) => s.hapticsEnabled)
   const rippleEnabled = useStore((s) => s.rippleEnabled)
-  const wallpaperColors = useWallpaperColors()
   const { toasts } = useSonner()
   const seenToastsRef = useRef<Set<string | number>>(new Set())
-
-  const effectiveSeed =
-    followSystemWallpaper && wallpaperColors?.supported && wallpaperColors.seed
-      ? wallpaperColors.seed
-      : seedHex
 
   // Live colors preview locally; only the selected theme can recolor the app.
   useEffect(() => {
     const css = buildM3DynamicPaletteCss(
-      { seedHex: effectiveSeed, variant, contrast },
+      { seedHex, variant, contrast },
       activeThemeId
     )
     let styleEl = document.querySelector<HTMLStyleElement>("style[data-m3e-dynamic-palette]")
@@ -88,7 +77,7 @@ export function ExpressiveRuntimeOverlay({
     return () => {
       styleEl?.remove()
     }
-  }, [effectiveSeed, variant, contrast, activeThemeId])
+  }, [seedHex, variant, contrast, activeThemeId])
 
   // 2. Global MD3 Pointer-Origin Ripple & Semantic Haptics on interactive controls
   useEffect(() => {
@@ -131,7 +120,7 @@ export function ExpressiveRuntimeOverlay({
         role === "radio" ||
         interactive.matches("[data-slot='tabs-trigger'], [data-slot='sidebar-menu-button'], nav[aria-label='Primary'] a")
       ) {
-        void haptics.perform("segmentTick")
+        void haptics.perform("segment")
       } else {
         void haptics.perform("tap")
       }

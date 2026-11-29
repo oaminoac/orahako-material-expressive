@@ -34,7 +34,7 @@ import {
   SplitButton,
 } from "./components/expressive-kit"
 import type { ExpressiveDictionary } from "./dictionary"
-import { useHapticCapabilities, type ExpressiveHapticsController, type NativeHapticEffect, type NativeHapticPreset } from "./haptics"
+import type { ExpressiveHapticsController, NativeHapticEffect } from "./haptics"
 import {
   m3Spring,
   M3_MOTION_SCHEMES,
@@ -62,30 +62,15 @@ const SEMANTIC_HAPTIC_LIST: readonly {
   readonly title: string
   readonly desc: string
 }[] = [
-  { effect: "tap", title: "VIRTUAL_KEY (tap)", desc: "主按钮 / FAB 按下轻触" },
-  { effect: "toggleOn", title: "TOGGLE_ON (API 34+)", desc: "开关 / 收藏打开瞬间" },
-  { effect: "toggleOff", title: "TOGGLE_OFF (API 34+)", desc: "开关 / 收藏关闭瞬间" },
-  { effect: "segmentTick", title: "SEGMENT_TICK (API 34+)", desc: "切底栏 / 连通按钮组 / 切周次" },
-  { effect: "segmentFrequentTick", title: "SEGMENT_FREQUENT_TICK", desc: "滑块连续滑动极轻刻度" },
-  { effect: "thresholdActivate", title: "GESTURE_THRESHOLD_ACTIVATE", desc: "下拉刷新 / 抽屉越过触发阈值" },
-  { effect: "thresholdDeactivate", title: "GESTURE_THRESHOLD_DEACTIVATE", desc: "拉回取消阈值" },
-  { effect: "dragStart", title: "DRAG_START (API 34+)", desc: "长按提起总览挂件卡片" },
-  { effect: "gestureEnd", title: "GESTURE_END (API 30+)", desc: "抽屉或拖拽落位" },
-  { effect: "confirm", title: "CONFIRM (API 30+)", desc: "登录 / 同步 / 提交成功" },
-  { effect: "reject", title: "REJECT (API 30+)", desc: "表单错误 / 请求失败" },
-]
-
-const COMPOSED_HAPTIC_LIST: readonly {
-  readonly preset: NativeHapticPreset
-  readonly title: string
-  readonly desc: string
-}[] = [
-  { preset: "springBounce", title: "Spring Bounce", desc: "CLICK + LOW_TICK 双段弹簧回弹" },
-  { preset: "expand", title: "Expand", desc: "QUICK_RISE → QUICK_FALL 展开舒张" },
-  { preset: "resist", title: "Resist", desc: "LOW_TICK → TICK 阻尼拉满张力" },
-  { preset: "wobble", title: "Wobble", desc: "SPIN 双重旋转摆动" },
-  { preset: "thud", title: "Thud", desc: "THUD 面板落底沉稳撞击" },
-  { preset: "celebration", title: "Celebration", desc: "成绩抽卡揭晓包络波形 / 三段爆发" },
+  { effect: "tap", title: "Tap", desc: "主按钮 / FAB 按下轻触" },
+  { effect: "toggleOn", title: "Toggle On", desc: "开关 / 收藏打开瞬间" },
+  { effect: "toggleOff", title: "Toggle Off", desc: "开关 / 收藏关闭瞬间" },
+  { effect: "segment", title: "Segment", desc: "切底栏 / 连通按钮组 / 切周次" },
+  { effect: "segmentFrequent", title: "Segment Frequent", desc: "滑块经过刻度时的轻触" },
+  { effect: "gestureThresholdActivate", title: "Gesture Threshold Activate", desc: "下拉刷新 / 抽屉越过触发阈值" },
+  { effect: "gestureThresholdDeactivate", title: "Gesture Threshold Deactivate", desc: "拉回取消阈值" },
+  { effect: "confirm", title: "Confirm", desc: "登录 / 同步 / 提交成功" },
+  { effect: "reject", title: "Reject", desc: "表单错误 / 请求失败" },
 ]
 
 const COLOR_ROLE_GROUPS: readonly {
@@ -137,7 +122,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
 }: ExpressiveLabProps) => {
   const motionScheme = useStore((s) => s.motionScheme)
   const hapticsEnabled = useStore((s) => s.hapticsEnabled)
-  const capabilities = useHapticCapabilities(haptics)
+  const hapticsAvailable = haptics.isAvailable()
   const [tab, setTab] = useState<LabTab>("components")
   const [activeShape, setActiveShape] = useState<MaterialShapeName>("Cookie9Sided")
   const [shapeRotation, setShapeRotation] = useState(0)
@@ -149,11 +134,11 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
   const [springFlipped, setSpringFlipped] = useState(false)
   const [hapticResult, setHapticResult] = useState<string>()
   const hapticRequest = useRef(0)
-  const canTestHaptics = hapticsEnabled && capabilities?.hasVibrator === true
+  const canTestHaptics = hapticsAvailable && hapticsEnabled
 
-  async function testHaptic(title: string, play: () => Promise<boolean>) {
+  async function testHaptic(effect: NativeHapticEffect, title: string) {
     const request = ++hapticRequest.current
-    const played = await play()
+    const played = await haptics.perform(effect)
     if (request !== hapticRequest.current) return
     setHapticResult(
       played ? t("studio.hapticsAccepted", { effect: title }) : t("studio.hapticsUnavailable")
@@ -163,9 +148,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
   const hapticHooks = {
     perform: (effect: NativeHapticEffect) => {
       void haptics.perform(effect)
-    },
-    compose: (preset: NativeHapticPreset) => {
-      void haptics.compose(preset)
     },
   }
 
@@ -341,8 +323,11 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                 max={100}
                 value={Math.round(progress * 100)}
                 onChange={(e) => {
-                  setProgress(Number(e.target.value) / 100)
-                  void haptics.perform("segmentFrequentTick")
+                  const next = Number(e.target.value) / 100
+                  setProgress(next)
+                  if (Math.round(next * 10) !== Math.round(progress * 10)) {
+                    void haptics.perform("segmentFrequent")
+                  }
                 }}
                 style={{ flex: 1, minWidth: 160, accentColor: "var(--md-sys-color-primary)" }}
               />
@@ -523,7 +508,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                   onClick={() => {
                     setActiveShape(name)
                     setShapeRotation((r) => r + 24)
-                    void haptics.perform("segmentTick")
+                    void haptics.perform("segment")
                   }}
                   style={{
                     position: "relative",
@@ -570,10 +555,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
               icon={<Play size={16} />}
               motionScheme={motionScheme}
               haptics={hapticHooks}
-              onClick={() => {
-                setSpringFlipped((v) => !v)
-                void haptics.compose("springBounce")
-              }}
+              onClick={() => setSpringFlipped((v) => !v)}
             >
               触发 6 组物理弹簧同台对比（快速连点可测中途可中断反向）
             </ExpressiveButton>
@@ -659,18 +641,14 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
       {tab === "haptics" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <p role="status" className="m-0 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-            {capabilities === undefined
-              ? t("studio.hapticsLoading")
-              : capabilities === null
-                ? t("studio.hapticsHostMissing")
-                : !capabilities.hasVibrator
-                  ? t("studio.hapticsDeviceMissing")
-                  : !hapticsEnabled
-                    ? t("studio.hapticsDisabled")
-                    : (hapticResult ?? t("studio.hapticsReady"))}
+            {!hapticsAvailable
+              ? t("studio.hapticsHostMissing")
+              : !hapticsEnabled
+                ? t("studio.hapticsDisabled")
+                : (hapticResult ?? t("studio.hapticsReady"))}
           </p>
           <ExpressiveSegmentedList
-            header="第一层：Android HapticFeedbackConstants 语义触觉（免 VIBRATE 权限，严格跟随系统马达调校）"
+            header={t("studio.hapticsSection")}
             motionScheme={motionScheme}
             items={SEMANTIC_HAPTIC_LIST.map((item) => ({
               id: item.effect,
@@ -679,22 +657,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
               leading: <Vibrate size={18} />,
               trailing: canTestHaptics ? t("studio.hapticsTry") : undefined,
               onClick: canTestHaptics
-                ? () => void testHaptic(item.title, () => haptics.perform(item.effect))
-                : undefined,
-            }))}
-          />
-
-          <ExpressiveSegmentedList
-            header="第二/三层：Composition 原语编排 & Android 16 BasicEnvelope 连续包络"
-            motionScheme={motionScheme}
-            items={COMPOSED_HAPTIC_LIST.map((item) => ({
-              id: item.preset,
-              title: item.title,
-              supporting: item.desc,
-              leading: <Sparkles size={18} />,
-              trailing: canTestHaptics ? t("studio.hapticsTry") : undefined,
-              onClick: canTestHaptics
-                ? () => void testHaptic(item.title, () => haptics.compose(item.preset))
+                ? () => void testHaptic(item.effect, item.title)
                 : undefined,
             }))}
           />

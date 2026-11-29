@@ -1,5 +1,4 @@
 import {
-  createObservableSource,
   definePlugin,
   isAppNavigation,
   resolveContributionText,
@@ -26,7 +25,7 @@ import {
   type ExpressiveShellChrome,
   type ExpressiveShellInject,
 } from "./expressive-shell"
-import { createExpressiveHapticsController, getNativeDynamicColors, type NativeDynamicColors } from "./haptics"
+import { createExpressiveHapticsController } from "./haptics"
 import { ExpressiveLabPage } from "./lab-page"
 import { ExpressiveRuntimeOverlay } from "./overlay"
 import { ExpressivePluginIcon } from "./plugin-icon"
@@ -96,18 +95,10 @@ export const materialExpressivePlugin = definePlugin({
   async apply(ctx) {
     const store = expressiveStore.create(ctx.storage)
     ctx.effect(() => () => store.dispose())
-    const haptics = createExpressiveHapticsController(ctx.native, () => {
-      const state = store.source.getSnapshot()
-      return {
-        hapticsEnabled: state.hapticsEnabled,
-        hapticIntensity: state.hapticIntensity,
-      }
-    })
-
-    const wallpaperSource = createObservableSource<NativeDynamicColors | null>(null)
-    void getNativeDynamicColors(ctx.native).then((colors) => {
-      if (colors) wallpaperSource.set(colors)
-    })
+    const haptics = createExpressiveHapticsController(
+      ctx.native,
+      () => store.source.getSnapshot().hapticsEnabled
+    )
 
     const appearanceSource: ObservableSource<AppearanceSnapshot | null> = ctx.appearance
       ? {
@@ -145,7 +136,6 @@ export const materialExpressivePlugin = definePlugin({
           slot: "shell.overlay",
           store,
           inject: () => ({
-            hooks: { wallpaperColors: wallpaperSource },
             activeThemeId: THEME_KEY,
             haptics,
           }),
@@ -159,13 +149,12 @@ export const materialExpressivePlugin = definePlugin({
         id: MATERIAL_EXPRESSIVE_PLUGIN_ID,
         title: "Material 3 Expressive",
         titleKey: "settingsTitle",
-        description: "动态 HCT 配色、壁纸取色、12 组弹簧与原生触觉",
+        description: "动态 HCT 配色、12 组弹簧与 Android 系统触觉",
         descriptionKey: "settingsDesc",
         icon: ExpressivePluginIcon,
         dictionary: expressiveDictionary,
         store,
         inject: () => ({
-          hooks: { wallpaperColors: wallpaperSource },
           haptics,
           openLab,
           selectExpressiveShell: () => ctx.packageRuntime.setActiveShell?.(SHELL_KEY),

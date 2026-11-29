@@ -1,7 +1,6 @@
 import {
   Palette,
   RefreshCw,
-  Smartphone,
   Sparkles,
   Vibrate,
   Waves,
@@ -9,7 +8,6 @@ import {
 import { toast } from "sonner"
 import type {
   DerivedComponentProps,
-  ObservableSource,
   SlotComponent,
 } from "@orahako/sdk"
 import { Switch } from "@orahako/ui-primitives"
@@ -25,14 +23,11 @@ import {
   MaterialShapeMorph,
 } from "./components/expressive-kit"
 import type { ExpressiveDictionary } from "./dictionary"
-import { useHapticCapabilities, type ExpressiveHapticsController, type NativeDynamicColors } from "./haptics"
+import type { ExpressiveHapticsController } from "./haptics"
 import type { M3MotionSchemeName } from "./motion"
 import type { ExpressiveStoreInstance } from "./store"
 
 export interface StudioSettingsInject {
-  readonly hooks: {
-    readonly wallpaperColors: ObservableSource<NativeDynamicColors | null>
-  }
   readonly haptics: ExpressiveHapticsController
   readonly openLab: () => void
   readonly selectExpressiveShell: () => void
@@ -71,7 +66,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
   locale,
   useStore,
   actions,
-  useWallpaperColors,
   haptics,
   openLab,
   selectExpressiveShell,
@@ -80,20 +74,14 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
   const seedHex = useStore((s) => s.seedHex)
   const variant = useStore((s) => s.variant)
   const contrast = useStore((s) => s.contrast)
-  const followSystemWallpaper = useStore((s) => s.followSystemWallpaper)
   const motionScheme = useStore((s) => s.motionScheme)
   const hapticsEnabled = useStore((s) => s.hapticsEnabled)
-  const hapticIntensity = useStore((s) => s.hapticIntensity)
   const rippleEnabled = useStore((s) => s.rippleEnabled)
-  const wallpaper = useWallpaperColors()
-  const caps = useHapticCapabilities(haptics)
+  const canUseHaptics = haptics.isAvailable()
 
   const hapticHooks = {
     perform: (effect: Parameters<ExpressiveHapticsController["perform"]>[0]) => {
       void haptics.perform(effect)
-    },
-    compose: (preset: Parameters<ExpressiveHapticsController["compose"]>[0]) => {
-      void haptics.compose(preset)
     },
   }
 
@@ -164,27 +152,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
           haptics={hapticHooks}
           items={[
             {
-              id: "wallpaper",
-              title: t("studio.wallpaperToggle"),
-              supporting:
-                wallpaper?.supported && wallpaper.seed
-                  ? followSystemWallpaper
-                    ? t("studio.wallpaperActive", { seed: wallpaper.seed })
-                    : t("studio.wallpaperDesc")
-                  : t("studio.wallpaperUnavailable"),
-              leading: <Smartphone size={20} />,
-              trailing: (
-                <Switch
-                  disabled={!wallpaper?.supported}
-                  checked={followSystemWallpaper}
-                  onCheckedChange={(checked) => {
-                    void haptics.perform(checked ? "toggleOn" : "toggleOff")
-                    actions.setFollowSystemWallpaper(checked)
-                  }}
-                />
-              ),
-            },
-            {
               id: "seed-custom",
               title: t("studio.seedLabel"),
               supporting: `当前色值 ${seedHex} · 实时 HCT 2025 29 色角色生成`,
@@ -194,10 +161,7 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
                   type="color"
                   value={seedHex}
                   aria-label={t("studio.seedLabel")}
-                  onChange={(e) => {
-                    actions.setFollowSystemWallpaper(false)
-                    actions.setSeedHex(e.target.value)
-                  }}
+                  onChange={(e) => actions.setSeedHex(e.target.value)}
                   style={{
                     width: 42,
                     height: 32,
@@ -221,7 +185,7 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
           }}
         >
           {M3_SEED_PRESETS.map((preset) => {
-            const active = !followSystemWallpaper && seedHex === preset.hex && variant === preset.variant
+            const active = seedHex === preset.hex && variant === preset.variant
             return (
               <button
                 key={preset.id}
@@ -229,7 +193,7 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
                 aria-pressed={active}
                 data-m3e-ripple=""
                 onClick={() => {
-                  void haptics.perform("segmentTick")
+                  void haptics.perform("segment")
                   actions.applyPreset({ seedHex: preset.hex, variant: preset.variant })
                 }}
                 style={{
@@ -345,8 +309,8 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
             leading: <Vibrate size={20} />,
             trailing: (
               <Switch
-                checked={caps?.hasVibrator === true && hapticsEnabled}
-                disabled={!caps?.hasVibrator}
+                checked={canUseHaptics && hapticsEnabled}
+                disabled={!canUseHaptics}
                 onCheckedChange={(checked) => {
                   actions.setHapticsEnabled(checked)
                   if (checked) void haptics.perform("toggleOn")
@@ -355,47 +319,20 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
             ),
           },
           {
-            id: "haptics-intensity",
-            title: `${t("studio.intensityLabel")} · ${Math.round(hapticIntensity * 100)}%`,
-            supporting: "用于 Android Composition / API 36 包络波形触感强度",
-            trailing: (
-              <input
-                type="range"
-                disabled={!caps?.hasVibrator || !hapticsEnabled}
-                min={25}
-                max={100}
-                step={5}
-                value={Math.round(hapticIntensity * 100)}
-                onChange={(e) => {
-                  const next = Number(e.target.value) / 100
-                  actions.setHapticIntensity(next)
-                  void haptics.perform("segmentFrequentTick")
-                }}
-                style={{ width: 120, accentColor: "var(--md-sys-color-primary)" }}
-              />
-            ),
-          },
-          {
             id: "haptics-caps",
             title: t("studio.capabilitiesLabel"),
-            supporting: caps === undefined
-              ? t("studio.hapticsLoading")
-              : caps === null
-                ? t("studio.hapticsHostMissing")
-                : !caps.hasVibrator
-                  ? t("studio.hapticsDeviceMissing")
-                  : `Android API ${caps.sdkInt} · 语义API34:${caps.supportsSemanticApi34 ? "✓" : "降级"} · 包络:${caps.supportsEnvelopes ? "✓" : "无"} · 原语:${caps.primitives.join(", ") || "基础"}`,
+            supporting: t(canUseHaptics ? "studio.hapticsSystem" : "studio.hapticsHostMissing"),
             trailing: (
               <ExpressiveButton
                 variant="tonal"
                 size="xs"
-                disabled={!caps?.hasVibrator || !hapticsEnabled}
+                disabled={!canUseHaptics || !hapticsEnabled}
                 motionScheme={motionScheme}
                 onClick={async () => {
-                  const played = await haptics.compose("celebration")
+                  const played = await haptics.perform("tap")
                   toast(
                     played
-                      ? t("studio.hapticsAccepted", { effect: "Celebration" })
+                      ? t("studio.hapticsAccepted", { effect: "Tap" })
                       : t("studio.hapticsUnavailable"),
                     { id: "m3e-studio-haptic-test" }
                   )

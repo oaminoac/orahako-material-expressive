@@ -10,7 +10,7 @@
 
 如果已侧载旧版 `orahako.material-expressive`，先在插件管理中停用旧版，再导入社区版。两者会注册同一个实验室路由；社区版使用新 ID，不会覆盖旧包或自动迁移旧版偏好。
 
-原生触觉和壁纸取色分别需要宿主提供 `native.haptics@1` 与 `native.dynamic-color@1`。官方 canary3 可以安装和使用视觉功能，但它的 APK 没有这两个接口。ZIP 不包含 Android 原生实现，也不会替换 APK。
+GitHub Release 和插件市场分发的是同一个 `community.material-expressive` ZIP；都不会替换宿主 APK。原生触觉仅使用酸橙盒官方 `native.haptics@1` 接口，强度由 Android 控制。Web 或缺少该接口的旧 APK 仍可使用完整外观和动效，并查看触觉示例。主题继续支持预设和自定义种子色。
 
 ## 开发
 
@@ -23,6 +23,6 @@ pnpm test
 pnpm run pack:plugin
 ```
 
-打包会在仓库根目录生成以插件 ID 和版本命名的 ZIP。当前公开 npm SDK 为 `0.1.1`；`src/native-haptics.ts` 使用该 SDK 已提供的通用原生能力调用，并随 ZIP 打包，因此不需要尚未发布的 SDK 子路径。
+打包会在仓库根目录生成以插件 ID 和版本命名的 ZIP。触觉通过公开 npm SDK `0.1.1` 的通用原生调用接口接入官方 `native.haptics@1`，无需自制 APK。
 
 基于 [Orahako](https://github.com/Youwenqwq/orahako) 的公开插件 SDK。源码按 [GPL-3.0-only](LICENSE) 分发。

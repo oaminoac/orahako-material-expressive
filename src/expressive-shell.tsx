@@ -177,9 +177,6 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
     perform: (effect: Parameters<ExpressiveHapticsController["perform"]>[0]) => {
       void haptics.perform(effect)
     },
-    compose: (preset: Parameters<ExpressiveHapticsController["compose"]>[0]) => {
-      void haptics.compose(preset)
-    },
   }
 
   const shellBody = (
@@ -275,7 +272,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                   href={item.href}
                   aria-current={item.isActive ? "page" : undefined}
                   onClick={(e) => {
-                    if (!item.isActive) void haptics.perform("segmentTick")
+                    if (!item.isActive) void haptics.perform("segment")
                     handleLinkClick(e, item.onNavigate)
                   }}
                   style={{
@@ -642,7 +639,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                 href={tab.href}
                 aria-current={tab.isActive ? "page" : undefined}
                 onClick={(e) => {
-                  if (!tab.isActive) void haptics.perform("segmentTick")
+                  if (!tab.isActive) void haptics.perform("segment")
                   handleLinkClick(e, tab.onNavigate)
                 }}
                 style={{
@@ -781,7 +778,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                     key={`drawer:${item.pluginId}:${item.id}`}
                     href={item.href}
                     onClick={(e) => {
-                      void haptics.perform("segmentTick")
+                      void haptics.perform("segment")
                       setDrawerOpen(false)
                       handleLinkClick(e, item.onNavigate)
                     }}
@@ -923,7 +920,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                         key={`search:${item.pluginId}:${item.id}`}
                         type="button"
                         onClick={() => {
-                          void haptics.perform("segmentTick")
+                          void haptics.perform("segment")
                           setSearchOpen(false)
                           setSearchQuery("")
                           item.onNavigate()
