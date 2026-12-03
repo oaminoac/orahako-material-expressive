@@ -123,10 +123,23 @@ const SCHEME_VARIANTS: Record<M3ColorVariant, Variant> = {
   monochrome: Variant.MONOCHROME,
 }
 
-// Keep large surfaces and their text independent of the seed hue. The seed
-// still drives accent roles; Material's algorithm still assigns tones.
-const surfacePalette = TonalPalette.fromHueAndChroma(65, 1.6)
-const surfaceVariantPalette = TonalPalette.fromHueAndChroma(65, 3.5)
+// Keep surfaces low-chroma (always < 5) while inheriting a subtle seed hue tint,
+// matching Material 3 Expressive's tinted neutral hierarchy instead of a fixed gray.
+function buildSurfacePalettes(
+  sourceHct: Hct,
+  variant: M3ColorVariant
+): { readonly neutral: TonalPalette; readonly neutralVariant: TonalPalette } {
+  if (variant === "monochrome" || sourceHct.chroma <= 6) {
+    return {
+      neutral: TonalPalette.fromHueAndChroma(sourceHct.hue, 0),
+      neutralVariant: TonalPalette.fromHueAndChroma(sourceHct.hue, 0),
+    }
+  }
+  return {
+    neutral: TonalPalette.fromHueAndChroma(sourceHct.hue, 2.6),
+    neutralVariant: TonalPalette.fromHueAndChroma(sourceHct.hue, 3.8),
+  }
+}
 
 export function normalizeHex(input: string, fallback: string = DEFAULT_M3_THEME.seedHex): string {
   const trimmed = input.trim()
@@ -146,14 +159,16 @@ function buildDynamicScheme(
   isDark: boolean,
   contrastLevel: number
 ): DynamicScheme {
+  const sourceColorHct = Hct.fromInt(argbFromHex(normalizeHex(seedHex)))
+  const { neutral, neutralVariant } = buildSurfacePalettes(sourceColorHct, variant)
   return new DynamicScheme({
-    sourceColorHct: Hct.fromInt(argbFromHex(normalizeHex(seedHex))),
+    sourceColorHct,
     variant: SCHEME_VARIANTS[variant],
     isDark,
     contrastLevel,
     specVersion: "2025",
-    neutralPalette: surfacePalette,
-    neutralVariantPalette: surfaceVariantPalette,
+    neutralPalette: neutral,
+    neutralVariantPalette: neutralVariant,
   })
 }
 
@@ -207,12 +222,14 @@ export function generateM3Scheme(
     onError: pick(dynamicColors.onError()),
     errorContainer: pick(dynamicColors.errorContainer()),
     onErrorContainer: pick(dynamicColors.onErrorContainer()),
-    surface: pick(dynamicColors.surface()),
+    surface: isDark
+      ? pick(dynamicColors.surface())
+      : pick(dynamicColors.surfaceContainerLow()),
     surfaceDim: pick(dynamicColors.surfaceDim()),
     surfaceBright: pick(dynamicColors.surfaceBright()),
-    surfaceContainerLowest: pick(dynamicColors.surfaceContainerLowest()),
+    surfaceContainerLowest: isDark ? pick(dynamicColors.surfaceContainerLowest()) : "#FFFFFF",
     surfaceContainerLow: pick(dynamicColors.surfaceContainerLow()),
-    surfaceContainer: pick(dynamicColors.surfaceContainer()),
+    surfaceContainer: isDark ? pick(dynamicColors.surfaceContainer()) : "#FFFFFF",
     surfaceContainerHigh: pick(dynamicColors.surfaceContainerHigh()),
     surfaceContainerHighest: pick(dynamicColors.surfaceContainerHighest()),
     onSurface: pick(dynamicColors.onSurface()),
@@ -283,7 +300,7 @@ function schemeToCssVariables(tokens: M3SchemeTokens): string {
     `  /* Orahako host Tailwind token bridge (every existing plugin inherits MD3 automatically) */`,
     `  --background: ${tokens.surface};`,
     `  --foreground: ${tokens.onSurface};`,
-    `  --card: ${tokens.surfaceContainerLow};`,
+    `  --card: ${tokens.surfaceContainer};`,
     `  --card-foreground: ${tokens.onSurface};`,
     `  --popover: ${tokens.surfaceContainerHigh};`,
     `  --popover-foreground: ${tokens.onSurface};`,

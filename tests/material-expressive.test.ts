@@ -37,7 +37,7 @@ describe("@orahako/material-expressive", () => {
     expect(M3_SEED_PRESETS.length).toBeGreaterThanOrEqual(8)
   })
 
-  it.each([false, true])("keeps the default surfaces neutral and readable (dark: %s)", (dark) => {
+  it.each([false, true])("keeps surfaces low-chroma, tinted by seed, and readable (dark: %s)", (dark) => {
     const { seedHex, variant, contrast } = DEFAULT_M3_THEME
     const palette = generateM3Scheme(seedHex, variant, dark, contrast)
     const cobalt = generateM3Scheme("#1B6EF3", "vibrant", dark, contrast)
@@ -58,8 +58,15 @@ describe("@orahako/material-expressive", () => {
       }
     }
     expect(cobalt.primary).not.toBe(palette.primary)
-    expect(cobaltTonalSpot.surface).toBe(palette.surface)
-    expect(cobaltTonalSpot.surfaceContainer).toBe(palette.surfaceContainer)
+    expect(cobaltTonalSpot.surface).not.toBe(palette.surface)
+    if (!dark) {
+      expect(palette.surfaceContainer).toBe("#FFFFFF")
+      expect(palette.surface).not.toBe("#FFFFFF")
+    } else {
+      expect(palette.surface).not.toBe("#000000")
+      expect(palette.surfaceContainer).not.toBe(palette.surface)
+      expect(cobaltTonalSpot.surfaceContainer).not.toBe(palette.surfaceContainer)
+    }
     expect(Hct.fromInt(argbFromHex(cobalt.surface)).chroma).toBeLessThan(5)
     expect(Hct.fromInt(argbFromHex(cobalt.surfaceContainer)).chroma).toBeLessThan(5)
     for (const [foreground, background] of [

@@ -14,9 +14,31 @@
   --md-sys-state-focus-opacity: 0.1;
   --md-sys-state-pressed-opacity: 0.1;
   --md-sys-state-dragged-opacity: 0.16;
-  --md-sys-motion-spring-fast-spatial: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --md-sys-motion-spring-default-spatial: cubic-bezier(0.22, 1.25, 0.36, 1);
+  --md-sys-motion-spring-fast-spatial: cubic-bezier(0.2, 1.12, 0.35, 1);
+  --md-sys-motion-spring-default-spatial: cubic-bezier(0.22, 1.04, 0.36, 1);
+  --md-sys-motion-spring-slow-spatial: cubic-bezier(0.22, 1.02, 0.36, 1);
   --md-sys-motion-effects: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Sampled M3 Expressive damped spring responses (fast 0.6/800, default 0.8/380, slow 0.8/200, effects 1.0/1600). */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --md-sys-motion-spring-fast-spatial: linear(
+      0, 0.1847, 0.5274, 0.8269, 1.0111, 1.0863, 1.0906, 1.0632,
+      1.031, 1.0072, 0.9947, 0.991, 0.9924, 0.9954, 1
+    );
+    --md-sys-motion-spring-default-spatial: linear(
+      0, 0.1557, 0.4324, 0.6775, 0.8469, 0.9456, 0.9938, 1.012,
+      1.0151, 1.0121, 1.0079, 1.0044, 1.002, 1.0007, 1
+    );
+    --md-sys-motion-spring-slow-spatial: linear(
+      0, 0.1512, 0.4227, 0.6664, 0.8375, 0.9392, 0.9905, 1.0108,
+      1.0152, 1.0128, 1.0086, 1.005, 1.0024, 1.0009, 1
+    );
+    --md-sys-motion-effects: linear(
+      0, 0.2202, 0.5252, 0.7402, 0.8662, 0.9337, 0.968, 0.9849, 0.993, 0.9968, 1
+    );
+  }
 }
 
 body {
@@ -34,28 +56,225 @@ h1, h2, h3,
 }
 
 [data-slot="card"] {
-  background-color: var(--md-sys-color-surface-container-low, var(--card));
+  background-color: var(--md-sys-color-surface-container, var(--card));
   color: var(--md-sys-color-on-surface, var(--card-foreground));
-  border-color: color-mix(in srgb, var(--md-sys-color-outline-variant, var(--border)) 48%, transparent);
-  border-radius: var(--md-sys-shape-corner-extra-large);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: background-color 180ms var(--md-sys-motion-effects), border-radius 240ms var(--md-sys-motion-spring-fast-spatial), box-shadow 180ms var(--md-sys-motion-effects);
+  border-color: transparent;
+  border-radius: 24px;
+  box-shadow: none;
+  transition: background-color 220ms var(--md-sys-motion-effects), border-radius 360ms var(--md-sys-motion-spring-default-spatial);
 }
 
-/* Stock API v1 settings and profile pages use the same section/card structure. */
-:is([data-page="settings"], [data-page="me"]) > section {
-  gap: 12px;
+:is(.dark, :root.dark) [data-slot="card"] {
+  border-color: color-mix(in srgb, var(--md-sys-color-outline-variant, var(--border)) 28%, transparent);
 }
 
-:is([data-page="settings"], [data-page="me"]) > section > h2 {
-  padding-inline: 16px;
+/* Material 3 Expressive grouped stacks: replace hairline divide-y lists inside cards with separated rounded items. */
+[data-slot="card"]:has(.divide-y) {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: 10px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+[data-slot="card"]:has(.divide-y) > [data-slot="card-header"] {
+  min-height: 32px;
+  padding: 0 18px;
+}
+
+[data-overview-root] [data-slot="card"]:has(.divide-y) > [data-slot="card-header"] {
+  padding: 0 20px;
+}
+
+[data-overview-root] [data-slot="card"]:has(.divide-y) :is([data-slot="card-content"].divide-y, [data-slot="card-content"] .divide-y) > * {
+  padding: 14px 20px !important;
+}
+
+[data-slot="card"]:has(.divide-y) > [data-slot="card-content"] {
+  padding: 0;
+}
+
+[data-slot="card"]:has(.divide-y) :is([data-slot="card-content"].divide-y, [data-slot="card-content"] .divide-y) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-slot="card"]:has(.divide-y) :is([data-slot="card-content"].divide-y, [data-slot="card-content"] .divide-y) > * {
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  border-color: transparent !important;
+  padding: 14px 18px !important;
+  border-radius: 6px;
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  transition:
+    transform 300ms var(--md-sys-motion-spring-fast-spatial),
+    background-color 180ms var(--md-sys-motion-effects);
+}
+
+[data-slot="card"]:has(.divide-y) :is([data-slot="card-content"].divide-y, [data-slot="card-content"] .divide-y) > :first-child {
+  border-start-start-radius: 24px;
+  border-start-end-radius: 24px;
+}
+
+[data-slot="card"]:has(.divide-y) :is([data-slot="card-content"].divide-y, [data-slot="card-content"] .divide-y) > :last-child {
+  border-end-start-radius: 24px;
+  border-end-end-radius: 24px;
+}
+
+[data-slot="card"]:has(.divide-y) :is([data-slot="card-content"].divide-y, [data-slot="card-content"] .divide-y) > :is(a, button):active {
+  transform: scale(0.99);
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-container));
+}
+
+/* Individual Expressive schedule items already have distinct card surfaces; omit the legacy left bar. */
+[data-overview-today-courses] .divide-y > * > span[aria-hidden="true"]:first-child {
+  display: none;
+}
+
+/* Stock APK overview alignment: keep mobile top profile/week flush with header controls,
+   and align desktop dual-column headers & first-row card metrics without host changes. */
+[data-overview-profile-card] {
+  padding-inline: 0 !important;
+}
+
+[data-overview-inline="pill"] {
+  padding-inline-end: 0 !important;
+}
+
+[data-overview-today-courses] [data-slot="card-header"] a {
+  padding: 0 !important;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-overview-root] [data-slot="card"][data-size="sm"] {
+  padding-block: 16px;
+  gap: 16px;
+}
+
+[data-overview-root] [data-slot="card"]:not(:has(.divide-y)) > :is([data-slot="card-header"], [data-slot="card-content"]) {
+  padding-inline: 20px;
+}
+
+/* Plugin-hosted Google Wallet E-Card showcase & stock APK E-Card modernization. */
+[data-m3e-ecard-wrap]:has([data-ecard-wallet-card]) > [data-m3e-ecard-hero],
+[data-m3e-ecard-wrap]:not(:has([data-ecard-page])) > [data-m3e-ecard-hero] {
+  display: none;
+}
+
+[data-m3e-ecard-wrap] [data-ecard-page]:not(:has([data-ecard-wallet-card])) > [data-slot="card"] {
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  gap: 16px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-m3e-ecard-wrap] [data-ecard-page]:not(:has([data-ecard-wallet-card])) > [data-slot="card"] > div:first-child {
+  border-radius: 24px !important;
+  padding: 20px 24px !important;
+  background-image: none !important;
+  background-color: var(--md-sys-color-surface-container) !important;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+}
+
+/* Material 3 Expressive grouped lists: unify all GroupedList pages, Dialogs & Drawers (including stock APK
+   without data-grouped-list attribute) into gap-separated rounded cards with zero hairline dividers. */
+:is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) {
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] {
+  padding: 0 !important;
+  gap: 4px;
+}
+
+:is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] > :not(:first-child)::before {
+  content: none !important;
+}
+
+:is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] > * {
+  min-inline-size: 0;
+  padding-inline: 18px !important;
+  border: 0;
+  border-radius: 6px;
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  transition:
+    transform 300ms var(--md-sys-motion-spring-fast-spatial),
+    background-color 180ms var(--md-sys-motion-effects);
+}
+
+[data-slot="dialog-content"] :is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] > * {
+  background-color: var(--md-sys-color-surface-container-low);
+}
+
+/* Material 3 Expressive Bottom Sheets / Drawers: elevated surface and clean hairline-free grouped stacks. */
+[data-slot="drawer-content"] {
+  background-color: var(--md-sys-color-surface-container-low) !important;
+  border-top-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 32%, transparent) !important;
+  border-top-left-radius: 28px !important;
+  border-top-right-radius: 28px !important;
+}
+
+[data-slot="drawer-content"] :is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] > * {
+  background-color: var(--md-sys-color-surface-container);
+}
+
+:is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] > :first-child {
+  border-start-start-radius: 24px;
+  border-start-end-radius: 24px;
+}
+
+:is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] > :last-child {
+  border-end-start-radius: 24px;
+  border-end-end-radius: 24px;
+}
+
+:is([data-grouped-list], [data-slot="card"]:has(> [data-slot="card-content"][class*="before:bg-border"])) > [data-slot="card-content"] > :is(a, button):active {
+  transform: scale(0.99);
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, var(--md-sys-color-surface-container));
+}
+
+/* Stock API v1 settings, profile, and all SettingsSection headers (with or without data-settings-section). */
+:is([data-page="settings"], [data-page="me"]) > section,
+[data-settings-section],
+section:has(> h2.uppercase) {
+  gap: 10px;
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > h2,
+[data-settings-section] > h2,
+section:has(> h2.uppercase) > h2,
+[data-section-card="compact"] > div:first-child {
+  padding-inline: 18px;
+}
+
+:is([data-page="settings"], [data-page="me"]) > section > h2,
+[data-settings-section] > h2,
+section:has(> h2.uppercase) > h2,
+[data-section-card="compact"] > div:first-child > h2 {
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: normal;
   text-transform: none;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--md-sys-color-primary);
 }
-
 :is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] {
   /* Only the rows own the silhouette; the generic card must not clip their corners. */
   overflow: visible;
@@ -67,31 +286,40 @@ h1, h2, h3,
 
 :is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] {
   padding: 0;
-  gap: 2px;
+  gap: 4px;
 }
 
 :is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > * {
   min-block-size: 56px;
   min-inline-size: 0;
-  padding: 12px 16px;
+  padding: 14px 18px !important;
   border: 0;
-  border-radius: var(--md-sys-shape-corner-extra-small);
+  border-radius: 6px;
   background-color: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
+  transition:
+    transform 300ms var(--md-sys-motion-spring-fast-spatial),
+    background-color 180ms var(--md-sys-motion-effects);
+}
+
+/* The gap already separates the row surfaces; suppress the stock inset divider. */
+:is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > :not(:first-child)::before {
+  content: none;
 }
 
 :is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > :first-child {
-  border-start-start-radius: var(--md-sys-shape-corner-large);
-  border-start-end-radius: var(--md-sys-shape-corner-large);
+  border-start-start-radius: 24px;
+  border-start-end-radius: 24px;
 }
 
 :is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > :last-child {
-  border-end-start-radius: var(--md-sys-shape-corner-large);
-  border-end-end-radius: var(--md-sys-shape-corner-large);
+  border-end-start-radius: 24px;
+  border-end-end-radius: 24px;
 }
 
 :is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > :is(a, button):active {
-  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, var(--md-sys-color-surface-container));
+  transform: scale(0.985);
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, var(--md-sys-color-surface-container));
 }
 
 [data-page="settings"] [data-category-id] .truncate {
@@ -99,33 +327,46 @@ h1, h2, h3,
   white-space: normal;
 }
 
-[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] {
+[data-slot="toggle-group"][data-orientation="horizontal"] {
   gap: 2px;
   max-width: 100%;
+  border: 0 !important;
+  background: transparent;
+  box-shadow: none;
 }
 
-[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"] {
+[data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"] {
   min-block-size: 2.25rem;
-  border: 0;
-  border-radius: var(--md-sys-shape-corner-small);
+  border: 0 !important;
+  box-shadow: none !important;
+  --m3e-toggle-inner: 8px;
+  --m3e-toggle-start: var(--m3e-toggle-inner);
+  --m3e-toggle-end: var(--m3e-toggle-inner);
+  border-start-start-radius: var(--m3e-toggle-start) !important;
+  border-end-start-radius: var(--m3e-toggle-start) !important;
+  border-start-end-radius: var(--m3e-toggle-end) !important;
+  border-end-end-radius: var(--m3e-toggle-end) !important;
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface-variant);
 }
 
-[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:first-child {
-  border-start-start-radius: var(--md-sys-shape-corner-full);
-  border-end-start-radius: var(--md-sys-shape-corner-full);
+[data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:first-child {
+  --m3e-toggle-start: 18px;
 }
 
-[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:last-child {
-  border-start-end-radius: var(--md-sys-shape-corner-full);
-  border-end-end-radius: var(--md-sys-shape-corner-full);
+[data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:last-child {
+  --m3e-toggle-end: 18px;
 }
 
-[data-page="settings"] [data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"][data-state="on"] {
-  border-radius: var(--md-sys-shape-corner-full);
+[data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"][data-state="on"] {
+  --m3e-toggle-inner: 18px;
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
+  font-weight: 600;
+}
+
+[data-slot="toggle-group"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:not(:disabled, [aria-disabled="true"]):active {
+  --m3e-toggle-inner: 4px;
 }
 
 [data-page="settings"] > section > [data-slot="card"] > [data-slot="card-content"] > :has(> [data-slot="toggle-group"]) {
@@ -135,15 +376,27 @@ h1, h2, h3,
 [data-slot="button"] {
   position: relative;
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-full);
+  border-radius: 24px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  transition: border-radius 240ms var(--md-sys-motion-spring-fast-spatial), transform 220ms var(--md-sys-motion-spring-fast-spatial), background-color 150ms var(--md-sys-motion-effects), color 150ms var(--md-sys-motion-effects);
+  translate: none;
 }
 
-[data-slot="button"]:not(:disabled):active {
-  border-radius: var(--md-sys-shape-corner-small);
+:is([data-slot="button"], [data-slot="tabs-trigger"], [data-slot="toggle-group-item"]) {
+  transition:
+    border-radius var(--m3e-button-duration, var(--m3e-release-duration)) var(--m3e-effects-easing),
+    transform 300ms var(--md-sys-motion-spring-fast-spatial),
+    background-color 180ms var(--md-sys-motion-effects),
+    color 180ms var(--md-sys-motion-effects);
+}
+
+:is([data-slot="button"], [data-slot="tabs-trigger"], [data-slot="toggle-group-item"]):not(:disabled, [aria-disabled="true"]):active {
+  --m3e-button-duration: var(--m3e-press-duration);
   transform: scale(0.97);
+}
+
+[data-slot="button"]:not(:disabled, [aria-disabled="true"]):active {
+  border-radius: 10px;
 }
 
 [data-slot="button"][data-variant="default"] {
@@ -157,8 +410,9 @@ h1, h2, h3,
 }
 
 [data-slot="button"][data-variant="outline"] {
-  border-color: var(--md-sys-color-outline-variant, var(--border));
-  background-color: transparent;
+  border-color: color-mix(in srgb, var(--md-sys-color-outline-variant, var(--border)) 72%, transparent);
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
 }
 
 [data-slot="button"]:focus-visible,
@@ -170,7 +424,7 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-[data-slot="input"],
+[data-slot="input"]:not(:where([data-slot="auth-field"] > *)),
 [data-slot="textarea"],
 [data-slot="select-trigger"] {
   border-radius: var(--md-sys-shape-corner-large);
@@ -179,11 +433,156 @@ a:focus-visible {
   transition: border-radius 220ms var(--md-sys-motion-spring-fast-spatial), background-color 150ms var(--md-sys-motion-effects), border-color 150ms var(--md-sys-motion-effects);
 }
 
-[data-slot="input"]:focus-visible,
+[data-slot="input"]:not(:where([data-slot="auth-field"] > *)):focus-visible,
 [data-slot="textarea"]:focus-visible,
 [data-slot="select-trigger"]:focus-visible {
   border-color: var(--md-sys-color-primary, var(--primary));
   background-color: var(--md-sys-color-surface-container-low, var(--card));
+}
+
+[data-slot="auth-field"] {
+  --auth-field-outline: color-mix(in srgb, var(--md-sys-color-outline) 82%, transparent);
+  --auth-field-radius: 14px;
+  background-color: transparent;
+  transition:
+    background-color 180ms var(--md-sys-motion-effects),
+    outline-color 180ms var(--md-sys-motion-effects);
+}
+
+[data-slot="auth-field"]:focus-within {
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 4.5%, transparent);
+}
+
+[data-auth-login-page] {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background-color: var(--md-sys-color-surface);
+  background-image:
+    radial-gradient(
+      ellipse 56% 48% at 50% 46%,
+      color-mix(in srgb, var(--md-sys-color-surface-container) 78%, transparent) 0%,
+      transparent 74%
+    ),
+    radial-gradient(
+      circle at 88% 90%,
+      color-mix(in srgb, var(--md-sys-color-primary-container) 52%, transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 12% 14%,
+      color-mix(in srgb, var(--md-sys-color-tertiary-container) 36%, transparent) 0%,
+      transparent 44%
+    ),
+    linear-gradient(
+      142deg,
+      var(--md-sys-color-surface) 0%,
+      color-mix(in srgb, var(--md-sys-color-primary-container) 16%, var(--md-sys-color-surface)) 100%
+    );
+}
+
+:is(.dark, :root.dark) [data-auth-login-page] {
+  background-image:
+    radial-gradient(
+      ellipse 56% 48% at 50% 46%,
+      color-mix(in srgb, var(--md-sys-color-surface-container) 48%, transparent) 0%,
+      transparent 74%
+    ),
+    radial-gradient(
+      circle at 88% 90%,
+      color-mix(in srgb, var(--md-sys-color-primary-container) 28%, transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 12% 14%,
+      color-mix(in srgb, var(--md-sys-color-tertiary-container) 20%, transparent) 0%,
+      transparent 44%
+    ),
+    linear-gradient(
+      142deg,
+      var(--md-sys-color-surface) 0%,
+      color-mix(in srgb, var(--md-sys-color-primary-container) 12%, var(--md-sys-color-surface)) 100%
+    );
+}
+
+[data-auth-login-page] > [data-login-frame] {
+  position: relative;
+  z-index: 1;
+}
+
+/* Top-left secondary motif: smaller angled citrus slice with sprouting leaf (asymmetric balance) */
+[data-auth-login-page]::before {
+  content: "";
+  position: fixed;
+  top: -72px;
+  left: -74px;
+  width: 280px;
+  height: 280px;
+  pointer-events: none;
+  z-index: 0;
+  background-color: var(--md-sys-color-primary);
+  opacity: 0.14;
+  transform: rotate(20deg);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'%3E%3Cg transform='translate(92 104)'%3E%3Ccircle r='74' fill='black' fill-opacity='.22'/%3E%3Ccircle r='74' fill='none' stroke='black' stroke-width='6'/%3E%3Ccircle r='60' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cpath d='M0-60V60M-60 0H60M-42.4-42.4L42.4 42.4M42.4-42.4L-42.4 42.4' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle r='8' fill='black'/%3E%3Cpath d='M68-22 C96-46 122-38 126-14 C102-2 82-6 68-22 Z' fill='black' fill-opacity='.58'/%3E%3Cpath d='M72-21 C94-25 110-22 121-16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'%3E%3Cg transform='translate(92 104)'%3E%3Ccircle r='74' fill='black' fill-opacity='.22'/%3E%3Ccircle r='74' fill='none' stroke='black' stroke-width='6'/%3E%3Ccircle r='60' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cpath d='M0-60V60M-60 0H60M-42.4-42.4L42.4 42.4M42.4-42.4L-42.4 42.4' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle r='8' fill='black'/%3E%3Cpath d='M68-22 C96-46 122-38 126-14 C102-2 82-6 68-22 Z' fill='black' fill-opacity='.58'/%3E%3Cpath d='M72-21 C94-25 110-22 121-16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Bottom-right focal motif: larger two-tone citrus cross-section anchoring visual weight */
+[data-auth-login-page]::after {
+  content: "";
+  position: fixed;
+  right: -116px;
+  bottom: -118px;
+  width: 460px;
+  height: 460px;
+  pointer-events: none;
+  z-index: 0;
+  background-color: var(--md-sys-color-primary);
+  opacity: 0.16;
+  transform: rotate(-14deg);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg transform='translate(100 100)'%3E%3Ccircle r='88' fill='black' fill-opacity='.18'/%3E%3Cg fill='black' fill-opacity='.28'%3E%3Cpath d='M10-12 L68-26 A70 70 0 0 1 68 26 L10 12 Z'/%3E%3Cpath d='M-10-12 L-68-26 A70 70 0 0 0 -68 26 L-10 12 Z'/%3E%3Cpath d='M-12-10 L-26-68 A70 70 0 0 1 26-68 L12-10 Z'/%3E%3Cpath d='M-12 10 L-26 68 A70 70 0 0 0 26 68 L12 10 Z'/%3E%3C/g%3E%3Ccircle r='88' fill='none' stroke='black' stroke-width='6.5'/%3E%3Ccircle r='73' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M0-73V73M-73 0H73M-51.6-51.6L51.6 51.6M51.6-51.6L-51.6 51.6' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle r='10' fill='black'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg transform='translate(100 100)'%3E%3Ccircle r='88' fill='black' fill-opacity='.18'/%3E%3Cg fill='black' fill-opacity='.28'%3E%3Cpath d='M10-12 L68-26 A70 70 0 0 1 68 26 L10 12 Z'/%3E%3Cpath d='M-10-12 L-68-26 A70 70 0 0 0 -68 26 L-10 12 Z'/%3E%3Cpath d='M-12-10 L-26-68 A70 70 0 0 1 26-68 L12-10 Z'/%3E%3Cpath d='M-12 10 L-26 68 A70 70 0 0 0 26 68 L12 10 Z'/%3E%3C/g%3E%3Ccircle r='88' fill='none' stroke='black' stroke-width='6.5'/%3E%3Ccircle r='73' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M0-73V73M-73 0H73M-51.6-51.6L51.6 51.6M51.6-51.6L-51.6 51.6' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle r='10' fill='black'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+:is(.dark, :root.dark) [data-auth-login-page]::before {
+  opacity: 0.16;
+}
+
+:is(.dark, :root.dark) [data-auth-login-page]::after {
+  opacity: 0.2;
+}
+
+@media (max-width: 639px) {
+  [data-auth-login-page]::before {
+    top: -54px;
+    left: -58px;
+    width: 172px;
+    height: 172px;
+    opacity: 0.12;
+  }
+
+  [data-auth-login-page]::after {
+    right: -74px;
+    bottom: -76px;
+    width: 256px;
+    height: 256px;
+    opacity: 0.14;
+  }
+}
+
+@media (max-height: 580px) {
+  [data-auth-login-page]::before,
+  [data-auth-login-page]::after {
+    display: none;
+  }
 }
 
 [data-slot="badge"] {
@@ -192,25 +591,51 @@ a:focus-visible {
   padding-inline: 0.65rem;
 }
 
-[data-slot="tabs-list"] {
-  background-color: var(--md-sys-color-surface-container-high, var(--muted));
-  border-radius: var(--md-sys-shape-corner-full);
-  padding: 4px;
-  gap: 2px;
+[data-slot="tabs-list"]:not([data-variant="line"]) {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+  gap: 3px;
+  height: auto;
 }
 
-[data-slot="tabs-trigger"] {
+[data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"] {
   position: relative;
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-full);
+  --m3e-tab-pill: 20px;
+  --m3e-tab-inner: 8px;
+  --m3e-tab-start: var(--m3e-tab-inner);
+  --m3e-tab-end: var(--m3e-tab-inner);
+  min-block-size: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-start-start-radius: var(--m3e-tab-start);
+  border-end-start-radius: var(--m3e-tab-start);
+  border-start-end-radius: var(--m3e-tab-end);
+  border-end-end-radius: var(--m3e-tab-end);
+  background-color: var(--md-sys-color-surface-container-highest, var(--muted));
+  color: var(--md-sys-color-on-surface-variant, var(--muted-foreground));
   font-weight: 600;
-  transition: background-color 160ms var(--md-sys-motion-effects), color 160ms var(--md-sys-motion-effects), border-radius 220ms var(--md-sys-motion-spring-fast-spatial), transform 200ms var(--md-sys-motion-spring-fast-spatial);
+  box-shadow: none;
 }
 
-[data-slot="tabs-trigger"][data-state="active"] {
+[data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"]:first-child {
+  --m3e-tab-start: var(--m3e-tab-pill);
+}
+
+[data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"]:last-child {
+  --m3e-tab-end: var(--m3e-tab-pill);
+}
+
+[data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"][data-state="active"] {
+  --m3e-tab-inner: var(--m3e-tab-pill);
   background-color: var(--md-sys-color-primary, var(--primary));
   color: var(--md-sys-color-on-primary, var(--primary-foreground));
   box-shadow: none;
+}
+
+[data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"]:not(:disabled, [aria-disabled="true"]):active {
+  --m3e-tab-inner: 4px;
 }
 
 [data-slot="dialog-content"],
@@ -231,8 +656,8 @@ a:focus-visible {
   border-radius: var(--md-sys-shape-corner-full);
 }
 
-[data-slot="switch"]:active [data-slot="switch-thumb"] {
-  transform: scale(1.18);
+[data-slot="switch-thumb"] {
+  transition: translate var(--m3e-release-duration) var(--m3e-effects-easing);
 }
 
 [data-slot="progress"] {
@@ -262,8 +687,8 @@ nav[aria-label="Primary"] > a > span:first-child {
   justify-content: center;
   width: 56px;
   height: 32px;
-  border-radius: 9999px;
-  transition: background-color 160ms var(--md-sys-motion-effects), transform 260ms var(--md-sys-motion-spring-default-spatial);
+  border-radius: 16px;
+  transition: border-radius var(--m3e-button-duration, var(--m3e-release-duration)) var(--m3e-effects-easing);
 }
 
 nav[aria-label="Primary"] > a[aria-current="page"] > span:first-child {
@@ -272,18 +697,215 @@ nav[aria-label="Primary"] > a[aria-current="page"] > span:first-child {
 }
 
 nav[aria-label="Primary"] > a:active > span:first-child {
-  transform: scale(0.92);
+  --m3e-button-duration: var(--m3e-press-duration);
+  border-radius: 10px;
+}
+/* Material 3 Expressive Organic Scalloped Avatar (Cookie9Sided) across all pages */
+[data-slot="avatar"] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  background-color: var(--md-sys-color-primary-container);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Cpath%20fill%3D'black'%20d%3D'M50%200.5C54.93%200.5%2059.47%207.48%2064.78%209.41C70.08%2011.34%2078.05%208.92%2081.82%2012.08C85.59%2015.25%2084.59%2023.51%2087.41%2028.4C90.23%2033.29%2097.89%2036.55%2098.75%2041.4C99.6%2046.25%2093.52%2051.94%2092.54%2057.5C91.56%2063.06%2095.33%2070.48%2092.87%2074.75C90.41%2079.02%2082.09%2079.47%2077.77%2083.09C73.45%2086.72%2071.56%2094.83%2066.93%2096.51C62.3%2098.2%2055.64%2093.2%2050%2093.2C44.36%2093.2%2037.7%2098.2%2033.07%2096.51C28.44%2094.83%2026.55%2086.72%2022.23%2083.09C17.91%2079.47%209.59%2079.02%207.13%2074.75C4.67%2070.48%208.44%2063.06%207.46%2057.5C6.48%2051.94%200.4%2046.25%201.25%2041.4C2.11%2036.55%209.77%2033.29%2012.59%2028.4C15.41%2023.51%2014.41%2015.25%2018.18%2012.08C21.95%208.92%2029.92%2011.34%2035.22%209.41C40.53%207.48%2045.07%200.5%2050%200.5Z'%2F%3E%3C%2Fsvg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Cpath%20fill%3D'black'%20d%3D'M50%200.5C54.93%200.5%2059.47%207.48%2064.78%209.41C70.08%2011.34%2078.05%208.92%2081.82%2012.08C85.59%2015.25%2084.59%2023.51%2087.41%2028.4C90.23%2033.29%2097.89%2036.55%2098.75%2041.4C99.6%2046.25%2093.52%2051.94%2092.54%2057.5C91.56%2063.06%2095.33%2070.48%2092.87%2074.75C90.41%2079.02%2082.09%2079.47%2077.77%2083.09C73.45%2086.72%2071.56%2094.83%2066.93%2096.51C62.3%2098.2%2055.64%2093.2%2050%2093.2C44.36%2093.2%2037.7%2098.2%2033.07%2096.51C28.44%2094.83%2026.55%2086.72%2022.23%2083.09C17.91%2079.47%209.59%2079.02%207.13%2074.75C4.67%2070.48%208.44%2063.06%207.46%2057.5C6.48%2051.94%200.4%2046.25%201.25%2041.4C2.11%2036.55%209.77%2033.29%2012.59%2028.4C15.41%2023.51%2014.41%2015.25%2018.18%2012.08C21.95%208.92%2029.92%2011.34%2035.22%209.41C40.53%207.48%2045.07%200.5%2050%200.5Z'%2F%3E%3C%2Fsvg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition: transform 320ms var(--md-sys-motion-spring-fast-spatial);
 }
 
+[data-slot="avatar"]::after {
+  display: none !important;
+}
+
+[data-slot="avatar-image"],
+[data-slot="avatar-fallback"] {
+  border-radius: 0 !important;
+}
+
+[data-slot="avatar-fallback"] {
+  background-color: var(--md-sys-color-primary-container) !important;
+  color: var(--md-sys-color-on-primary-container) !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:is(a, button):hover [data-slot="avatar"] {
+  transform: scale(1.06);
+}
+
+/* Stock APK avatar bridge: when the host APK is older than commit 0e36fe5 and omits <AvatarImage>
+   on overview/profile/sidebar headers, render the user's saved custom avatar inside the scalloped badge. */
+:root[data-m3e-has-avatar="true"] :is(
+  [data-overview-profile-card],
+  [data-profile-header],
+  [data-profile-default-header],
+  [data-sidebar-profile-footer]
+) [data-slot="avatar"]:not(:has([data-slot="avatar-image"])) [data-slot="avatar-fallback"] {
+  color: transparent !important;
+  background-image: var(--m3e-avatar-url) !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
+:root[data-m3e-has-avatar="true"] :is(
+  [data-overview-profile-card],
+  [data-profile-header],
+  [data-profile-default-header],
+  [data-sidebar-profile-footer]
+) [data-slot="avatar"]:not(:has([data-slot="avatar-image"])) [data-slot="avatar-fallback"] > svg {
+  opacity: 0 !important;
+}
+
+/* Material 3 Expressive Pull-to-Refresh: ensure mobile browsers don't hijack downward pull,
+   keep bubble above topbar (z-45), and replace stock rabbit with Contained Morphing LoadingIndicator. */
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior-y: contain;
+}
+
+[data-ptr-indicator] {
+  z-index: 45 !important;
+}
+
+[data-ptr-bubble] {
+  width: 52px !important;
+  height: 52px !important;
+  border: 0 !important;
+  background-color: var(--md-sys-color-primary-container) !important;
+  color: var(--md-sys-color-on-primary-container) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--md-sys-color-primary) 26%, rgba(0, 0, 0, 0.16)) !important;
+}
+
+[data-ptr-bubble] > :not([data-m3e-ptr-morph]) {
+  display: none !important;
+}
+
+/* Option C: M3 Expressive Sidebar Profile Capsule (expanded card / collapsed centered badge) */
+[data-m3e-rail="expanded"] [data-sidebar-profile-footer] {
+  gap: 2px;
+  padding: 6px;
+  border-radius: 22px;
+  background-color: var(--md-sys-color-surface-container);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 34%, transparent);
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child) {
+  position: relative;
+  min-height: 46px;
+  padding: 6px 10px;
+  gap: 10px;
+  border-radius: 16px;
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+  transition:
+    background-color 180ms var(--md-sys-motion-effects),
+    transform 280ms var(--md-sys-motion-spring-fast-spatial);
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child):hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child):active {
+  transform: scale(0.985);
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child) [data-slot="avatar"] {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child) > span:not([data-slot="avatar"]) {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child)::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 2px;
+  flex-shrink: 0;
+  border-top: 1.75px solid var(--md-sys-color-on-surface-variant);
+  border-right: 1.75px solid var(--md-sys-color-on-surface-variant);
+  transform: rotate(45deg);
+  opacity: 0.65;
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-about-link], [data-sidebar-profile-footer] > a:last-child:not(:first-child)) {
+  min-height: 30px;
+  padding: 4px 10px;
+  gap: 10px;
+  border-radius: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-decoration: none;
+  transition: background-color 180ms var(--md-sys-motion-effects);
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-about-link], [data-sidebar-profile-footer] > a:last-child:not(:first-child)):hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 5%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+[data-m3e-rail="expanded"] :is([data-sidebar-about-link], [data-sidebar-profile-footer] > a:last-child:not(:first-child)) > svg {
+  margin-inline: 10px;
+}
+
+[data-m3e-rail="collapsed"] [data-sidebar-profile-footer] {
+  align-items: center;
+  gap: 6px;
+}
+
+[data-m3e-rail="collapsed"] [data-sidebar-profile-footer] > a > span:not([data-slot="avatar"]) {
+  display: none;
+}
+
+[data-m3e-rail="collapsed"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child) {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+[data-m3e-rail="collapsed"] :is([data-sidebar-profile-link], [data-sidebar-profile-footer] > a:first-child) [data-slot="avatar"] {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+}
+
+[data-m3e-rail="collapsed"] :is([data-sidebar-about-link], [data-sidebar-profile-footer] > a:last-child:not(:first-child)) {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+[data-m3e-rail="collapsed"] :is([data-sidebar-about-link], [data-sidebar-profile-footer] > a:last-child:not(:first-child)):hover {
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
 @media (prefers-reduced-motion: reduce) {
   [data-slot="button"],
   [data-slot="card"],
+  [data-slot="avatar"],
   [data-slot="tabs-trigger"],
+  [data-slot="toggle-group-item"],
   [data-slot="switch"],
+  [data-slot="switch-thumb"],
+  :is([data-page="settings"], [data-page="me"]) > section > [data-slot="card"] > [data-slot="card-content"] > *,
   nav[aria-label="Primary"] > a > span:first-child {
     transition-duration: 0.01ms !important;
-  }
-  [data-slot="button"]:not(:disabled):active {
     transform: none !important;
   }
 }

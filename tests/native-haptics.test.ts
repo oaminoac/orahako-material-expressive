@@ -32,12 +32,12 @@ describe("Expressive Android haptics", () => {
     const { controller, invoke } = fixture()
     invoke.mockResolvedValue({ performed: true })
     expect(controller.isAvailable()).toBe(true)
-    for (const effect of ["segment", "segmentFrequent", "gestureThresholdActivate", "gestureThresholdDeactivate"] as const) {
+    for (const effect of ["segmentTick", "segmentFrequentTick", "gestureThresholdActivate", "gestureThresholdDeactivate"] as const) {
       await expect(controller.perform(effect)).resolves.toBe(true)
     }
     expect(invoke.mock.calls).toEqual([
-      [capability, "perform", { effect: "segment" }],
-      [capability, "perform", { effect: "segmentFrequent" }],
+      [capability, "perform", { effect: "segmentTick" }],
+      [capability, "perform", { effect: "segmentFrequentTick" }],
       [capability, "perform", { effect: "gestureThresholdActivate" }],
       [capability, "perform", { effect: "gestureThresholdDeactivate" }],
     ])

@@ -3,6 +3,7 @@ import { toast, useSonner, type ToastT } from "sonner"
 import type { DerivedComponentProps } from "@orahako/sdk"
 import { buildM3DynamicPaletteCss } from "./color-engine"
 import type { ExpressiveHapticsController } from "./haptics"
+import { bindPressRipple, feedbackControl } from "./press-ripple"
 import type { ExpressiveStoreInstance } from "./store"
 
 export interface ExpressiveOverlayInject {
@@ -17,36 +18,6 @@ export type ExpressiveOverlayProps = DerivedComponentProps<
   ExpressiveStoreInstance,
   ExpressiveOverlayInject
 >
-
-function spawnRipple(target: HTMLElement, clientX: number, clientY: number): void {
-  const rect = target.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return
-  const maxDim = Math.hypot(
-    Math.max(clientX - rect.left, rect.right - clientX),
-    Math.max(clientY - rect.top, rect.bottom - clientY)
-  )
-  const diameter = Math.max(24, maxDim * 2)
-  const ripple = document.createElement("span")
-  ripple.className = "m3e-ripple-wave"
-  ripple.setAttribute("aria-hidden", "true")
-  ripple.style.width = `${diameter}px`
-  ripple.style.height = `${diameter}px`
-  ripple.style.left = `${clientX - rect.left - diameter / 2}px`
-  ripple.style.top = `${clientY - rect.top - diameter / 2}px`
-
-  const computedPos = window.getComputedStyle(target).position
-  if (computedPos === "static") {
-    target.dataset.m3ePosAdjusted = "1"
-    target.style.position = "relative"
-  }
-  if (window.getComputedStyle(target).overflow === "visible") {
-    target.dataset.m3eOverflowAdjusted = "1"
-    target.style.overflow = "hidden"
-  }
-
-  target.appendChild(ripple)
-  window.setTimeout(() => ripple.remove(), 560)
-}
 
 export function ExpressiveRuntimeOverlay({
   useStore,
@@ -79,58 +50,22 @@ export function ExpressiveRuntimeOverlay({
     }
   }, [seedHex, variant, contrast, activeThemeId])
 
-  // 2. Global MD3 Pointer-Origin Ripple & Semantic Haptics on interactive controls
   useEffect(() => {
-    if (!rippleEnabled && !hapticsEnabled) return
+    if (rippleEnabled) return bindPressRipple()
+  }, [rippleEnabled])
 
-    const reducedMotion = () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return
-      const origin = event.target
-      if (!(origin instanceof Element)) return
-
-      const interactive = origin.closest(
-        "[data-m3e-ripple], [data-slot='button'], [data-slot='tabs-trigger'], [data-slot='sidebar-menu-button'], [data-slot='dropdown-menu-item'], [role='switch'], [role='checkbox'], [role='radio'], nav[aria-label='Primary'] a"
-      )
-      if (
-        !(interactive instanceof HTMLElement) ||
-        interactive.hasAttribute("disabled") ||
-        interactive.getAttribute("aria-disabled") === "true"
-      ) {
-        return
-      }
-
-      if (rippleEnabled && !reducedMotion()) {
-        spawnRipple(interactive, event.clientX, event.clientY)
-      }
-
-      if (!hapticsEnabled) return
-      // Avoid double-triggering components that already call haptics explicitly via React handlers
-      if (interactive.hasAttribute("data-m3e-ripple")) return
-
-      const role = interactive.getAttribute("role")
-      if (role === "switch" || role === "checkbox") {
-        const checked = interactive.getAttribute("aria-checked") === "true"
-        void haptics.perform(checked ? "toggleOff" : "toggleOn")
-      } else if (
-        role === "tab" ||
-        role === "radio" ||
-        interactive.matches("[data-slot='tabs-trigger'], [data-slot='sidebar-menu-button'], nav[aria-label='Primary'] a")
-      ) {
-        void haptics.perform("segment")
-      } else {
+  useEffect(() => {
+    if (!hapticsEnabled || !haptics.isAvailable()) return
+    const onClick = (event: MouseEvent) => {
+      const control = feedbackControl(event)
+      // Plugin controls and host selection primitives already own their haptics.
+      if (control?.matches("[data-slot='button']:not([data-m3e-ripple])")) {
         void haptics.perform("tap")
       }
     }
-
-    document.addEventListener("pointerdown", onPointerDown, true)
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true)
-    }
-  }, [rippleEnabled, hapticsEnabled, haptics])
+    document.addEventListener("click", onClick)
+    return () => document.removeEventListener("click", onClick)
+  }, [hapticsEnabled, haptics])
 
   // 3. Toast Outcome Haptics (CONFIRM / REJECT)
   useEffect(() => {

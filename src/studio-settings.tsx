@@ -121,12 +121,10 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
           <ExpressiveButton
             variant="filled"
             size="sm"
-            motionScheme={motionScheme}
             haptics={hapticHooks}
             onClick={() => {
               selectExpressiveTheme()
               selectExpressiveShell()
-              void haptics.perform("confirm")
               toast.success("已切换为 Material 3 Expressive 主题与界面")
             }}
           >
@@ -135,7 +133,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
           <ExpressiveButton
             variant="tonal"
             size="sm"
-            motionScheme={motionScheme}
             haptics={hapticHooks}
             onClick={openLab}
           >
@@ -148,7 +145,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <ExpressiveSegmentedList
           header={t("studio.colorSection")}
-          motionScheme={motionScheme}
           haptics={hapticHooks}
           items={[
             {
@@ -192,21 +188,17 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
                 type="button"
                 aria-pressed={active}
                 data-m3e-ripple=""
+                data-m3e-swatch=""
                 onClick={() => {
-                  void haptics.perform("segment")
+                  if (!active) void haptics.perform("segmentTick")
                   actions.applyPreset({ seedHex: preset.hex, variant: preset.variant })
                 }}
                 style={{
-                  position: "relative",
-                  overflow: "hidden",
                   display: "flex",
                   alignItems: "center",
                   gap: 10,
                   padding: "10px 12px",
-                  borderRadius: active ? 20 : 14,
-                  border: active
-                    ? "2px solid var(--md-sys-color-primary)"
-                    : "1px solid var(--md-sys-color-outline-variant)",
+                  border: `2px solid var(--md-sys-color-${active ? "primary" : "outline-variant"})`,
                   background: active
                     ? "var(--md-sys-color-secondary-container)"
                     : "var(--md-sys-color-surface-container-low)",
@@ -243,7 +235,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
               options={VARIANT_OPTIONS}
               value={variant}
               onChange={(v) => actions.setVariant(v)}
-              motionScheme={motionScheme}
               haptics={hapticHooks}
             />
           </div>
@@ -255,7 +246,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
             options={CONTRAST_OPTIONS}
             value={contrast}
             onChange={(c) => actions.setContrast(c)}
-            motionScheme={motionScheme}
             haptics={hapticHooks}
           />
         </div>
@@ -265,7 +255,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <ExpressiveSegmentedList
           header={t("studio.motionSection")}
-          motionScheme={motionScheme}
           haptics={hapticHooks}
           items={[
             {
@@ -276,10 +265,7 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
               trailing: (
                 <Switch
                   checked={rippleEnabled}
-                  onCheckedChange={(checked) => {
-                    void haptics.perform(checked ? "toggleOn" : "toggleOff")
-                    actions.setRippleEnabled(checked)
-                  }}
+                  onCheckedChange={actions.setRippleEnabled}
                 />
               ),
             },
@@ -290,7 +276,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
             options={MOTION_OPTIONS}
             value={motionScheme}
             onChange={(scheme) => actions.setMotionScheme(scheme)}
-            motionScheme={motionScheme}
             haptics={hapticHooks}
           />
         </div>
@@ -299,7 +284,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
       {/* 3. Android Native Haptics Section */}
       <ExpressiveSegmentedList
         header={t("studio.hapticsSection")}
-        motionScheme={motionScheme}
         haptics={hapticHooks}
         items={[
           {
@@ -311,10 +295,7 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
               <Switch
                 checked={canUseHaptics && hapticsEnabled}
                 disabled={!canUseHaptics}
-                onCheckedChange={(checked) => {
-                  actions.setHapticsEnabled(checked)
-                  if (checked) void haptics.perform("toggleOn")
-                }}
+                onCheckedChange={actions.setHapticsEnabled}
               />
             ),
           },
@@ -327,7 +308,6 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
                 variant="tonal"
                 size="xs"
                 disabled={!canUseHaptics || !hapticsEnabled}
-                motionScheme={motionScheme}
                 onClick={async () => {
                   const played = await haptics.perform("tap")
                   toast(
@@ -351,11 +331,9 @@ export const ExpressiveStudioSettings: SlotComponent<StudioSettingsProps> = ({
           variant="outlined"
           size="sm"
           icon={<RefreshCw size={15} />}
-          motionScheme={motionScheme}
           haptics={hapticHooks}
           onClick={() => {
             actions.resetDefaults()
-            void haptics.perform("confirm")
             toast.success("已恢复默认 Material 3 Expressive 配置")
           }}
         >

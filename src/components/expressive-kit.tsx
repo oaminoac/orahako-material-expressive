@@ -380,7 +380,6 @@ export interface ExpressiveButtonProps {
   readonly shape?: ExpressiveButtonShape
   readonly selected?: boolean
   readonly disabled?: boolean
-  readonly motionScheme?: M3MotionSchemeName
   readonly haptics?: ExpressiveHapticHooks
   readonly hapticEffect?: NativeHapticEffect
   readonly onClick?: (event: MouseEvent<HTMLButtonElement>) => void
@@ -395,9 +394,8 @@ export function ExpressiveButton({
   variant = "filled",
   size = "sm",
   shape = "round",
-  selected = false,
+  selected,
   disabled = false,
-  motionScheme = "expressive",
   haptics,
   hapticEffect = "tap",
   onClick,
@@ -405,16 +403,9 @@ export function ExpressiveButton({
   style,
   ariaLabel,
 }: ExpressiveButtonProps) {
-  const [pressed, setPressed] = useState(false)
   const metrics = BUTTON_METRICS[size]
-  const restRadius = selected
-    ? shape === "round"
-      ? metrics.restSquareRadius
-      : 999
-    : shape === "round"
-      ? 999
-      : metrics.restSquareRadius
-  const targetRadius = pressed ? metrics.pressedRadius : restRadius
+  const restRadius =
+    (shape === "round") !== (selected === true) ? metrics.height / 2 : metrics.restSquareRadius
 
   const colors: CSSProperties =
     variant === "filled"
@@ -459,30 +450,20 @@ export function ExpressiveButton({
               }
 
   return (
-    <motion.button
+    <button
       type="button"
       disabled={disabled}
       aria-label={ariaLabel}
-      aria-pressed={selected || undefined}
+      aria-pressed={selected}
       data-m3e-ripple=""
       className={className}
-      onPointerDown={() => {
-        if (disabled) return
-        setPressed(true)
+      onClick={(event) => {
         haptics?.perform?.(hapticEffect)
+        onClick?.(event)
       }}
-      onPointerUp={() => setPressed(false)}
-      onPointerLeave={() => setPressed(false)}
-      onPointerCancel={() => setPressed(false)}
-      onClick={onClick}
-      animate={{
-        borderRadius: targetRadius,
-        scale: pressed ? 0.97 : 1,
-      }}
-      transition={m3Spring(motionScheme, "fastSpatial")}
       style={{
-        position: "relative",
-        overflow: "hidden",
+        "--m3e-button-rest": `${restRadius}px`,
+        "--m3e-button-pressed": `${metrics.pressedRadius}px`,
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -499,16 +480,16 @@ export function ExpressiveButton({
         userSelect: "none",
         ...colors,
         ...style,
-      }}
+      } as CSSProperties}
     >
       {icon ? <span style={{ display: "inline-flex", flexShrink: 0 }}>{icon}</span> : null}
       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{children}</span>
-    </motion.button>
+    </button>
   )
 }
 
 // ============================================================================
-// 5. ConnectedButtonGroup — 按下膨胀 15% + 邻居压缩 + 选中态圆角变全圆
+// 5. ConnectedButtonGroup — 圆角反馈，不改变相邻按钮的布局
 // ============================================================================
 
 export interface ConnectedButtonOption<T extends string = string> {
@@ -521,7 +502,6 @@ export interface ConnectedButtonGroupProps<T extends string = string> {
   readonly options: readonly ConnectedButtonOption<T>[]
   readonly value: T
   readonly onChange: (value: T) => void
-  readonly motionScheme?: M3MotionSchemeName
   readonly haptics?: ExpressiveHapticHooks
   readonly size?: "sm" | "md"
   readonly wrap?: boolean
@@ -531,12 +511,10 @@ export function ConnectedButtonGroup<T extends string = string>({
   options,
   value,
   onChange,
-  motionScheme = "expressive",
   haptics,
   size = "sm",
   wrap = false,
 }: ConnectedButtonGroupProps<T>) {
-  const [pressedIdx, setPressedIdx] = useState<number | null>(null)
   const height = size === "md" ? 48 : 40
 
   return (
@@ -544,38 +522,25 @@ export function ConnectedButtonGroup<T extends string = string>({
       role="radiogroup"
       className="m3e-connected-group"
       data-wrap={wrap || undefined}
+      style={{ "--m3e-group-pill": `${height / 2}px` } as CSSProperties}
     >
-      {options.map((opt, idx) => {
+      {options.map((opt) => {
         const isSelected = opt.value === value
-        const isPressed = pressedIdx === idx
-        const isNeighborPressed = pressedIdx !== null && Math.abs(pressedIdx - idx) === 1
-
-        // ButtonGroupDefaults.ExpandedRatio = 0.15
-        const flexGrow = wrap ? 0 : isPressed ? 1.15 : isNeighborPressed ? 0.925 : 1
 
         return (
-          <motion.button
+          <button
             key={opt.value}
             type="button"
             role="radio"
             aria-checked={isSelected}
             data-m3e-ripple=""
-            onPointerDown={() => setPressedIdx(idx)}
-            onPointerUp={() => setPressedIdx(null)}
-            onPointerLeave={() => setPressedIdx(null)}
-            onPointerCancel={() => setPressedIdx(null)}
             onClick={() => {
               if (!isSelected) {
-                haptics?.perform?.("segment")
+                haptics?.perform?.("segmentTick")
                 onChange(opt.value)
               }
             }}
-            animate={{ flexGrow }}
-            transition={m3Spring(motionScheme, "fastSpatial")}
             style={{
-              position: "relative",
-              overflow: "hidden",
-              flexShrink: 0,
               minHeight: height,
               maxWidth: wrap ? "100%" : undefined,
               paddingBlock: 6,
@@ -587,7 +552,7 @@ export function ConnectedButtonGroup<T extends string = string>({
               border: "none",
               cursor: "pointer",
               fontSize: "0.875rem",
-              fontWeight: isSelected ? 700 : 500,
+              fontWeight: 600,
               whiteSpace: wrap ? "normal" : "nowrap",
               background: isSelected
                 ? "var(--md-sys-color-primary)"
@@ -597,13 +562,11 @@ export function ConnectedButtonGroup<T extends string = string>({
                 : "var(--md-sys-color-on-surface-variant)",
             }}
           >
-            {isSelected || opt.icon ? (
-              <span style={{ display: "inline-flex", flexShrink: 0 }}>
-                {isSelected ? <Check size={15} strokeWidth={2.6} /> : opt.icon}
-              </span>
-            ) : null}
+            <span className="m3e-connected-symbol" aria-hidden="true">
+              {isSelected ? <Check size={15} strokeWidth={2.6} /> : opt.icon}
+            </span>
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{opt.label}</span>
-          </motion.button>
+          </button>
         )
       })}
     </div>
@@ -640,31 +603,18 @@ export function SplitButton({
   haptics,
 }: SplitButtonProps) {
   const [open, setOpen] = useState(false)
-  const [leadingPressed, setLeadingPressed] = useState(false)
-  const [trailingPressed, setTrailingPressed] = useState(false)
+  const reducedMotion = useReducedMotion()
 
   return (
-    <div style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 }}>
-      <motion.button
+    <div className="m3e-split" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 }}>
+      <button
         type="button"
         data-m3e-ripple=""
-        onPointerDown={() => {
-          setLeadingPressed(true)
+        onClick={() => {
           haptics?.perform?.("tap")
+          onPrimaryClick()
         }}
-        onPointerUp={() => setLeadingPressed(false)}
-        onPointerLeave={() => setLeadingPressed(false)}
-        onClick={onPrimaryClick}
-        animate={{
-          borderTopLeftRadius: 999,
-          borderBottomLeftRadius: 999,
-          borderTopRightRadius: leadingPressed ? 4 : 6,
-          borderBottomRightRadius: leadingPressed ? 4 : 6,
-        }}
-        transition={m3Spring(motionScheme, "fastSpatial")}
         style={{
-          position: "relative",
-          overflow: "hidden",
           height: 44,
           paddingInline: 18,
           display: "inline-flex",
@@ -680,31 +630,18 @@ export function SplitButton({
       >
         {icon}
         <span>{label}</span>
-      </motion.button>
+      </button>
 
-      <motion.button
+      <button
         type="button"
         aria-expanded={open}
         aria-label="More options"
         data-m3e-ripple=""
-        onPointerDown={() => {
-          setTrailingPressed(true)
+        onClick={() => {
           haptics?.perform?.(open ? "toggleOff" : "toggleOn")
+          setOpen((v) => !v)
         }}
-        onPointerUp={() => setTrailingPressed(false)}
-        onPointerLeave={() => setTrailingPressed(false)}
-        onClick={() => setOpen((v) => !v)}
-        animate={{
-          borderRadius: open ? 999 : undefined,
-          borderTopLeftRadius: open ? 999 : trailingPressed ? 4 : 6,
-          borderBottomLeftRadius: open ? 999 : trailingPressed ? 4 : 6,
-          borderTopRightRadius: 999,
-          borderBottomRightRadius: 999,
-        }}
-        transition={m3Spring(motionScheme, "fastSpatial")}
         style={{
-          position: "relative",
-          overflow: "hidden",
           width: 44,
           height: 44,
           display: "inline-flex",
@@ -718,20 +655,20 @@ export function SplitButton({
       >
         <motion.span
           animate={{ rotate: open ? 180 : 0 }}
-          transition={m3Spring(motionScheme, "defaultSpatial")}
+          transition={reducedMotion ? { duration: 0 } : m3Spring(motionScheme, "defaultSpatial")}
           style={{ display: "inline-flex" }}
         >
           <ChevronDown size={18} />
         </motion.span>
-      </motion.button>
+      </button>
 
       <AnimatePresence>
         {open ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: -6 }}
+            initial={reducedMotion ? false : { opacity: 0, scale: 0.9, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: -4 }}
-            transition={m3Spring(motionScheme, "fastSpatial")}
+            transition={reducedMotion ? { duration: 0 } : m3Spring(motionScheme, "fastSpatial")}
             style={{
               position: "absolute",
               top: "calc(100% + 8px)",
@@ -756,18 +693,15 @@ export function SplitButton({
                 type="button"
                 data-m3e-ripple=""
                 onClick={() => {
-                  haptics?.perform?.("segment")
+                  haptics?.perform?.("segmentTick")
                   setOpen(false)
                   action.onSelect()
                 }}
                 style={{
-                  position: "relative",
-                  overflow: "hidden",
                   display: "flex",
                   alignItems: "center",
                   gap: 10,
                   padding: "10px 12px",
-                  borderRadius: 12,
                   border: "none",
                   background: "transparent",
                   color: "inherit",
@@ -823,6 +757,7 @@ export function ExpandableFabMenu({
   label = "Quick actions",
 }: ExpandableFabMenuProps) {
   const [open, setOpen] = useState(false)
+  const reducedMotion = useReducedMotion()
 
   return (
     <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
@@ -834,24 +769,25 @@ export function ExpandableFabMenu({
                 key={item.id}
                 type="button"
                 data-m3e-ripple=""
-                initial={{ opacity: 0, scale: 0.72, y: 14 }}
+                initial={reducedMotion ? false : { opacity: 0, scale: 0.9, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.8, y: 10 }}
-                transition={{
-                  ...m3Spring(motionScheme, "fastSpatial"),
-                  delay: (items.length - 1 - idx) * 0.035,
-                }}
+                exit={{ opacity: 0, scale: 0.94, y: 6 }}
+                transition={
+                  reducedMotion
+                    ? { duration: 0 }
+                    : {
+                        ...m3Spring(motionScheme, "fastSpatial"),
+                        delay: (items.length - 1 - idx) * 0.035,
+                      }
+                }
                 onClick={() => {
                   haptics?.perform?.("confirm")
                   setOpen(false)
                   item.onClick()
                 }}
                 style={{
-                  position: "relative",
-                  overflow: "hidden",
                   height: 48,
                   paddingInline: 20,
-                  borderRadius: 999,
                   border: "none",
                   cursor: "pointer",
                   display: "inline-flex",
@@ -872,26 +808,20 @@ export function ExpandableFabMenu({
         ) : null}
       </AnimatePresence>
 
-      <motion.button
+      <button
         type="button"
         aria-label={label}
         aria-expanded={open}
         data-m3e-ripple=""
+        className="m3e-fab"
         onClick={() => {
           const next = !open
           haptics?.perform?.(next ? "toggleOn" : "toggleOff")
           setOpen(next)
         }}
-        animate={{
-          borderRadius: open ? 999 : 20,
-          width: open ? 56 : 64,
-          height: open ? 56 : 64,
-        }}
-        whileTap={{ scale: 0.92 }}
-        transition={m3Spring(motionScheme, "fastSpatial")}
         style={{
-          position: "relative",
-          overflow: "hidden",
+          width: 64,
+          height: 64,
           border: "none",
           cursor: "pointer",
           display: "inline-flex",
@@ -908,12 +838,12 @@ export function ExpandableFabMenu({
       >
         <motion.span
           animate={{ rotate: open ? 45 : 0 }}
-          transition={m3Spring(motionScheme, "fastSpatial")}
+          transition={reducedMotion ? { duration: 0 } : m3Spring(motionScheme, "fastSpatial")}
           style={{ display: "inline-flex" }}
         >
           <Plus size={26} />
         </motion.span>
-      </motion.button>
+      </button>
     </div>
   )
 }
@@ -933,20 +863,16 @@ export interface FloatingToolbarAction {
 export interface FloatingToolbarProps {
   readonly actions: readonly FloatingToolbarAction[]
   readonly vibrant?: boolean
-  readonly motionScheme?: M3MotionSchemeName
   readonly haptics?: ExpressiveHapticHooks
 }
 
 export function FloatingToolbar({
   actions,
   vibrant = false,
-  motionScheme = "expressive",
   haptics,
 }: FloatingToolbarProps) {
   return (
-    <motion.div
-      layout
-      transition={m3Spring(motionScheme, "fastSpatial")}
+    <div
       style={{
         display: "inline-flex",
         flexWrap: "wrap",
@@ -967,28 +893,23 @@ export function FloatingToolbar({
       }}
     >
       {actions.map((action) => (
-        <motion.button
+        <button
           key={action.id}
           type="button"
           title={action.label}
           aria-label={action.label}
           aria-pressed={action.active}
           data-m3e-ripple=""
-          whileTap={{ scale: 0.92 }}
-          transition={m3Spring(motionScheme, "fastSpatial")}
           onClick={() => {
-            haptics?.perform?.("segment")
+            if (!action.active) haptics?.perform?.("segmentTick")
             action.onClick()
           }}
           style={{
-            position: "relative",
-            overflow: "hidden",
             minHeight: 48,
             maxWidth: "100%",
             paddingBlock: 6,
             minWidth: 48,
             paddingInline: action.active ? 16 : 12,
-            borderRadius: 999,
             border: "none",
             cursor: "pointer",
             display: "inline-flex",
@@ -1011,9 +932,9 @@ export function FloatingToolbar({
         >
           {action.icon}
           {action.active ? <span>{action.label}</span> : null}
-        </motion.button>
+        </button>
       ))}
-    </motion.div>
+    </div>
   )
 }
 
@@ -1035,18 +956,14 @@ export interface ExpressiveListRow {
 export interface ExpressiveSegmentedListProps {
   readonly header?: string
   readonly items: readonly ExpressiveListRow[]
-  readonly motionScheme?: M3MotionSchemeName
   readonly haptics?: ExpressiveHapticHooks
 }
 
 export function ExpressiveSegmentedList({
   header,
   items,
-  motionScheme = "expressive",
   haptics,
 }: ExpressiveSegmentedListProps) {
-  const [pressedId, setPressedId] = useState<string | null>(null)
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {header ? (
@@ -1065,42 +982,32 @@ export function ExpressiveSegmentedList({
         {items.map((item, idx) => {
           const isFirst = idx === 0
           const isLast = idx === items.length - 1
-          const isPressed = pressedId === item.id
           const isSelected = item.selected === true
           const { large: outerCorner, extraSmall: innerCorner } = M3_SHAPE_CORNERS
-          const topRadius = isFirst || isPressed || isSelected ? outerCorner : innerCorner
-          const bottomRadius = isLast || isPressed || isSelected ? outerCorner : innerCorner
+          const topRadius = isFirst || isSelected ? outerCorner : innerCorner
+          const bottomRadius = isLast || isSelected ? outerCorner : innerCorner
           const interactive = typeof item.onClick === "function"
 
           return (
-            <motion.div
+            <div
               key={item.id}
+              className="m3e-segmented-row"
               role={interactive ? "button" : undefined}
               tabIndex={interactive ? 0 : undefined}
               data-m3e-ripple={interactive ? "" : undefined}
-              onPointerDown={() => {
-                if (!interactive) return
-                setPressedId(item.id)
-                haptics?.perform?.("tap")
+              onClick={interactive ? () => {
+                if (!isSelected) haptics?.perform?.(item.selected === undefined ? "tap" : "segmentTick")
+                item.onClick?.()
+              } : undefined}
+              onKeyDown={(event) => {
+                if (!interactive || event.target !== event.currentTarget ||
+                  (event.key !== "Enter" && event.key !== " ")) return
+                event.preventDefault()
+                if (!event.repeat) event.currentTarget.click()
               }}
-              onPointerUp={() => setPressedId(null)}
-              onPointerLeave={() => setPressedId(null)}
-              onPointerCancel={() => setPressedId(null)}
-              onClick={item.onClick}
-              onKeyDown={(e) => {
-                if (interactive && (e.key === "Enter" || e.key === " ")) {
-                  e.preventDefault()
-                  item.onClick?.()
-                }
-              }}
-              animate={{
-                borderTopLeftRadius: topRadius,
-                borderTopRightRadius: topRadius,
-                borderBottomLeftRadius: bottomRadius,
-                borderBottomRightRadius: bottomRadius,
-              }}
-              transition={m3Spring(motionScheme, "fastSpatial")}
               style={{
+                "--m3e-row-top": `${topRadius}px`,
+                "--m3e-row-bottom": `${bottomRadius}px`,
                 position: "relative",
                 overflow: "hidden",
                 display: "flex",
@@ -1115,7 +1022,7 @@ export function ExpressiveSegmentedList({
                 color: isSelected
                   ? "var(--md-sys-color-on-secondary-container)"
                   : "var(--md-sys-color-on-surface)",
-              }}
+              } as CSSProperties}
             >
               {item.leading ? <span style={{ display: "inline-flex", flexShrink: 0 }}>{item.leading}</span> : null}
               <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
@@ -1146,7 +1053,7 @@ export function ExpressiveSegmentedList({
                 ) : null}
               </div>
               {item.trailing ? <span style={{ display: "inline-flex", flexShrink: 0 }}>{item.trailing}</span> : null}
-            </motion.div>
+            </div>
           )
         })}
       </div>
@@ -1214,6 +1121,7 @@ export function ExpressiveSearchBar({
         <button
           type="button"
           aria-label="Clear search"
+          data-m3e-ripple=""
           onClick={() => {
             haptics?.perform?.("tap")
             onChange("")
@@ -1225,7 +1133,6 @@ export function ExpressiveSearchBar({
             cursor: "pointer",
             display: "inline-flex",
             padding: 4,
-            borderRadius: 999,
           }}
         >
           <X size={16} />

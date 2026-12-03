@@ -55,18 +55,27 @@ export type ExpressiveLabProps = DerivedComponentProps<
   ExpressiveLabInject
 >
 
-type LabTab = "components" | "shapes" | "motion" | "haptics" | "tokens"
+const LAB_TABS = [
+  { value: "components", title: "lab.tabComponents", Icon: Layers },
+  { value: "shapes", title: "lab.tabShapes", Icon: Sparkles },
+  { value: "motion", title: "lab.tabMotion", Icon: Zap },
+  { value: "haptics", title: "lab.tabHaptics", Icon: Vibrate },
+  { value: "tokens", title: "lab.tabTokens", Icon: Palette },
+] as const
+
+type LabTab = (typeof LAB_TABS)[number]["value"]
+type LabSelection = { tab: LabTab; entry: "initial" | "next" | "previous" }
 
 const SEMANTIC_HAPTIC_LIST: readonly {
   readonly effect: NativeHapticEffect
   readonly title: string
   readonly desc: string
 }[] = [
-  { effect: "tap", title: "Tap", desc: "主按钮 / FAB 按下轻触" },
+  { effect: "tap", title: "Tap", desc: "普通按钮触发时的轻触" },
   { effect: "toggleOn", title: "Toggle On", desc: "开关 / 收藏打开瞬间" },
   { effect: "toggleOff", title: "Toggle Off", desc: "开关 / 收藏关闭瞬间" },
-  { effect: "segment", title: "Segment", desc: "切底栏 / 连通按钮组 / 切周次" },
-  { effect: "segmentFrequent", title: "Segment Frequent", desc: "滑块经过刻度时的轻触" },
+  { effect: "segmentTick", title: "Segment", desc: "切换分段选项时的轻触" },
+  { effect: "segmentFrequentTick", title: "Segment Frequent", desc: "滑块经过刻度时的轻触" },
   { effect: "gestureThresholdActivate", title: "Gesture Threshold Activate", desc: "下拉刷新 / 抽屉越过触发阈值" },
   { effect: "gestureThresholdDeactivate", title: "Gesture Threshold Deactivate", desc: "拉回取消阈值" },
   { effect: "confirm", title: "Confirm", desc: "登录 / 同步 / 提交成功" },
@@ -123,7 +132,10 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
   const motionScheme = useStore((s) => s.motionScheme)
   const hapticsEnabled = useStore((s) => s.hapticsEnabled)
   const hapticsAvailable = haptics.isAvailable()
-  const [tab, setTab] = useState<LabTab>("components")
+  const [{ tab, entry }, selectTab] = useState<LabSelection>({
+    tab: "components",
+    entry: "initial",
+  })
   const [activeShape, setActiveShape] = useState<MaterialShapeName>("Cookie9Sided")
   const [shapeRotation, setShapeRotation] = useState(0)
   const [progress, setProgress] = useState(0.68)
@@ -186,21 +198,25 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
         size="md"
         wrap
         value={tab}
-        onChange={setTab}
-        motionScheme={motionScheme}
+        onChange={(next) => {
+          selectTab((current) => {
+            if (next === current.tab) return current
+            const from = LAB_TABS.findIndex(({ value }) => value === current.tab)
+            const to = LAB_TABS.findIndex(({ value }) => value === next)
+            return { tab: next, entry: to > from ? "next" : "previous" }
+          })
+        }}
         haptics={hapticHooks}
-        options={[
-          { value: "components", label: t("lab.tabComponents"), icon: <Layers size={15} /> },
-          { value: "shapes", label: t("lab.tabShapes"), icon: <Sparkles size={15} /> },
-          { value: "motion", label: t("lab.tabMotion"), icon: <Zap size={15} /> },
-          { value: "haptics", label: t("lab.tabHaptics"), icon: <Vibrate size={15} /> },
-          { value: "tokens", label: t("lab.tabTokens"), icon: <Palette size={15} /> },
-        ]}
+        options={LAB_TABS.map(({ value, title, Icon }) => ({
+          value,
+          label: t(title),
+          icon: <Icon size={15} />,
+        }))}
       />
 
       {/* TAB 1: Expressive Components Showcase */}
       {tab === "components" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        <div data-m3e-lab-entry={entry} style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           {/* Buttons & Shape Morph */}
           <section
             style={{
@@ -220,7 +236,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                 variant="filled"
                 size="md"
                 icon={<Send size={17} />}
-                motionScheme={motionScheme}
                 haptics={hapticHooks}
                 onClick={() => toast.success("Filled Expressive Button 触发")}
               >
@@ -230,19 +245,17 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                 variant="tonal"
                 size="md"
                 selected={toggleSelected}
-                icon={<Heart size={17} />}
-                motionScheme={motionScheme}
+                icon={<Heart size={17} fill={toggleSelected ? "currentColor" : "none"} />}
                 haptics={hapticHooks}
                 hapticEffect={toggleSelected ? "toggleOff" : "toggleOn"}
                 onClick={() => setToggleSelected((v) => !v)}
               >
-                {toggleSelected ? "已收藏（Square 形变）" : "收藏（Round 胶囊）"}
+                收藏
               </ExpressiveButton>
               <ExpressiveButton
                 variant="elevated"
                 size="sm"
                 icon={<Star size={15} />}
-                motionScheme={motionScheme}
                 haptics={hapticHooks}
               >
                 Elevated
@@ -250,7 +263,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
               <ExpressiveButton
                 variant="outlined"
                 size="sm"
-                motionScheme={motionScheme}
                 haptics={hapticHooks}
               >
                 Outlined
@@ -261,7 +273,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                 motionScheme={motionScheme}
                 haptics={hapticHooks}
                 onPrimaryClick={() => {
-                  void haptics.perform("confirm")
                   toast.success("已按默认格式导出 ICS 日历")
                 }}
                 menuActions={[
@@ -326,7 +337,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                   const next = Number(e.target.value) / 100
                   setProgress(next)
                   if (Math.round(next * 10) !== Math.round(progress * 10)) {
-                    void haptics.perform("segmentFrequent")
+                    void haptics.perform("segmentFrequentTick")
                   }
                 }}
                 style={{ flex: 1, minWidth: 160, accentColor: "var(--md-sys-color-primary)" }}
@@ -352,7 +363,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                 FloatingToolbar（Standard & Vibrant 双色套）
               </div>
               <FloatingToolbar
-                motionScheme={motionScheme}
                 haptics={hapticHooks}
                 actions={[
                   { id: "week", label: "周视图", icon: <Calendar size={18} />, active: toolbarActive === "week", onClick: () => setToolbarActive("week") },
@@ -363,7 +373,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
               />
               <FloatingToolbar
                 vibrant
-                motionScheme={motionScheme}
                 haptics={hapticHooks}
                 actions={[
                   { id: "week", label: "本周课表", icon: <Calendar size={18} />, active: toolbarActive === "week", onClick: () => setToolbarActive("week") },
@@ -394,7 +403,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
             />
             <ExpressiveSegmentedList
               header="M3 Expressive 分组列表 · 两像素接缝"
-              motionScheme={motionScheme}
               haptics={hapticHooks}
               items={[
                 {
@@ -452,7 +460,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
 
       {/* TAB 2: All 35 MaterialShapes Interactive Morph Stage */}
       {tab === "shapes" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div data-m3e-lab-entry={entry} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div
             style={{
               padding: 24,
@@ -508,7 +516,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
                   onClick={() => {
                     setActiveShape(name)
                     setShapeRotation((r) => r + 24)
-                    void haptics.perform("segment")
+                    void haptics.perform("segmentTick")
                   }}
                   style={{
                     position: "relative",
@@ -547,13 +555,12 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
 
       {/* TAB 3: 12 MotionScheme Springs Live Race */}
       {tab === "motion" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div data-m3e-lab-entry={entry} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
             <ExpressiveButton
               variant="filled"
               size="md"
               icon={<Play size={16} />}
-              motionScheme={motionScheme}
               haptics={hapticHooks}
               onClick={() => setSpringFlipped((v) => !v)}
             >
@@ -566,7 +573,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
               ]}
               value={motionScheme}
               onChange={(s) => actions.setMotionScheme(s)}
-              motionScheme={motionScheme}
               haptics={hapticHooks}
             />
           </div>
@@ -639,7 +645,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
 
       {/* TAB 4: Android Native Haptics Playground */}
       {tab === "haptics" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div data-m3e-lab-entry={entry} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <p role="status" className="m-0 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
             {!hapticsAvailable
               ? t("studio.hapticsHostMissing")
@@ -649,7 +655,6 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
           </p>
           <ExpressiveSegmentedList
             header={t("studio.hapticsSection")}
-            motionScheme={motionScheme}
             items={SEMANTIC_HAPTIC_LIST.map((item) => ({
               id: item.effect,
               title: item.title,
@@ -666,7 +671,7 @@ export const ExpressiveLabPage: SlotComponent<ExpressiveLabProps> = ({
 
       {/* TAB 5: HCT 2025 Color Roles Inspector */}
       {tab === "tokens" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div data-m3e-lab-entry={entry} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {COLOR_ROLE_GROUPS.map((section) => (
             <div key={section.group} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: "var(--md-sys-color-primary)" }}>
