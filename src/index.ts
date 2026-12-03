@@ -261,7 +261,7 @@ export const materialExpressivePlugin = definePlugin({
     "native",
     "packageRuntime",
   ] as const,
-  optionalInject: ["appearance", "profile", "session", "provider", "query"] as const,
+  optionalInject: ["appearance", "haptics", "profile", "session", "provider", "query"] as const,
   async apply(ctx) {
     const store = expressiveStore.create(ctx.storage)
     let disposed = false
@@ -271,7 +271,8 @@ export const materialExpressivePlugin = definePlugin({
     })
     const haptics = createExpressiveHapticsController(
       ctx.native,
-      () => store.source.getSnapshot().hapticsEnabled
+      () => store.source.getSnapshot().hapticsEnabled,
+      ctx.haptics
     )
     ctx.effect(() => () => haptics.dispose())
 

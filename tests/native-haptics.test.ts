@@ -1,11 +1,11 @@
-import type { PluginNativeService } from "@orahako/sdk"
+import type { PluginHapticsService, PluginNativeService } from "@orahako/sdk"
 import { describe, expect, it, vi } from "vitest"
 import { createExpressiveHapticsController } from "../src/haptics"
 import { expressiveStore } from "../src/store"
 
 const capability = "native.haptics@1"
 
-function fixture(hasCapability = true, isNative = true) {
+function fixture(hasCapability = true, isNative = true, hostHaptics?: PluginHapticsService) {
   const invoke = vi.fn<(id: string, method: string, payload?: Record<string, unknown>) => Promise<unknown>>()
   const noPermission = async () => false
   const native: PluginNativeService = {
@@ -23,7 +23,11 @@ function fixture(hasCapability = true, isNative = true) {
     requestBatteryOptimizationExemption: noPermission,
   }
   const preferences = { hapticsEnabled: true }
-  const controller = createExpressiveHapticsController(native, () => preferences.hapticsEnabled)
+  const controller = createExpressiveHapticsController(
+    native,
+    () => preferences.hapticsEnabled,
+    hostHaptics
+  )
   return { controller, invoke, preferences }
 }
 
@@ -90,52 +94,28 @@ describe("Expressive Android haptics", () => {
     }
   })
 
-  it("removes the hidden iOS web haptic switch host on dispose", async () => {
+  it("delegates iOS Web haptics to host ctx.haptics without injecting DOM nodes", async () => {
     const origNavigator = globalThis.navigator
-    const origDocument = globalThis.document
-    const removed: unknown[] = []
-    let appended: Record<string, unknown> | null = null
-    const makeEl = (tag: string) => ({
-      tag,
-      attrs: new Map<string, string>(),
-      style: { cssText: "" },
-      setAttribute(k: string, v: string) {
-        this.attrs.set(k, v)
-      },
-      append() {},
-      click: vi.fn(),
-      remove() {
-        removed.push(this)
-        if (appended === this) appended = null
-      },
-    })
-    const fakeDoc = {
-      body: {
-        append(node: Record<string, unknown>) {
-          appended = node
-        },
-      },
-      createElement: (tag: string) => makeEl(tag),
-      querySelector: () => null,
-      querySelectorAll: (sel: string) =>
-        sel === "[data-m3e-ios-haptic-host]" && appended ? [appended] : [],
+    const performHost = vi.fn()
+    const hostHaptics: PluginHapticsService = {
+      enabled: { getSnapshot: () => true, subscribe: () => () => {} },
+      isEnabled: () => true,
+      setEnabled: vi.fn(),
+      perform: performHost,
+      getCapabilities: async () => null,
     }
     Object.defineProperty(globalThis, "navigator", {
       configurable: true,
       value: { userAgent: "iPhone", platform: "iPhone", maxTouchPoints: 5 },
     })
-    Object.defineProperty(globalThis, "document", { configurable: true, value: fakeDoc })
     try {
-      const { controller } = fixture(false, false)
+      const { controller } = fixture(false, false, hostHaptics)
       expect(controller.isAvailable()).toBe(true)
       await expect(controller.perform("tap")).resolves.toBe(true)
-      expect(appended).not.toBeNull()
+      expect(performHost).toHaveBeenCalledWith("tap")
       controller.dispose()
-      expect(removed).toHaveLength(1)
-      expect(appended).toBeNull()
     } finally {
       Object.defineProperty(globalThis, "navigator", { configurable: true, value: origNavigator })
-      Object.defineProperty(globalThis, "document", { configurable: true, value: origDocument })
     }
   })
 })

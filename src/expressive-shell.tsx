@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 import {
   BackLayerProvider,
+  HapticsProvider,
   Toaster,
   TooltipProvider,
   type RegisterBackLayer,
@@ -343,16 +344,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
     [location, uiSnapshot, locale, navRevision, resolveChrome]
   )
 
-  const pagePullRefresh = (
-    chrome.activePage as
-      | (PluginPageContribution & {
-          readonly pullRefresh?: {
-            readonly onRefresh: () => Promise<void> | void
-            readonly gesture?: boolean
-          }
-        })
-      | undefined
-  )?.pullRefresh
+  const pagePullRefresh = chrome.activePage?.pullRefresh
   const [refreshing, setRefreshing] = useState(false)
   const refreshingRef = useRef(false)
   const refreshTokenRef = useRef(0)
@@ -1542,11 +1534,17 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
   return (
     <MotionConfig reducedMotion="user">
       <BackLayerProvider registerBackHandler={registerBackHandler}>
-        <TooltipProvider>
-          {renderSlotChain("shell.gate", shellBody)}
-          {overlayNode}
-          <Toaster theme={isDark ? "dark" : "light"} />
-        </TooltipProvider>
+        <HapticsProvider
+          perform={(effect) => {
+            void haptics.perform(effect)
+          }}
+        >
+          <TooltipProvider>
+            {renderSlotChain("shell.gate", shellBody)}
+            {overlayNode}
+            <Toaster theme={isDark ? "dark" : "light"} />
+          </TooltipProvider>
+        </HapticsProvider>
       </BackLayerProvider>
     </MotionConfig>
   )
