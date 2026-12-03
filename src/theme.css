@@ -251,6 +251,92 @@ h1, h2, h3,
   background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, var(--md-sys-color-surface-container));
 }
 
+/* Official canary.8 mobile grades card list uses a nested .flex.flex-col wrapper with sibling div.border-t hairlines and [data-grade-card] buttons. */
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) {
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) > [data-slot="card-content"] {
+  padding: 0 !important;
+}
+
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) > [data-slot="card-content"] > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) div.border-t {
+  display: none !important;
+}
+
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) [data-grade-card] {
+  border: 0 !important;
+  border-radius: 6px;
+  padding: 14px 18px !important;
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  transition:
+    transform 300ms var(--md-sys-motion-spring-fast-spatial),
+    background-color 180ms var(--md-sys-motion-effects);
+}
+
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) > [data-slot="card-content"] > div > :first-child [data-grade-card],
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) > [data-slot="card-content"] > [data-grade-card]:first-of-type {
+  border-start-start-radius: 24px;
+  border-start-end-radius: 24px;
+}
+
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) > [data-slot="card-content"] > div > :last-child [data-grade-card],
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) > [data-slot="card-content"] > [data-grade-card]:last-of-type {
+  border-end-start-radius: 24px;
+  border-end-end-radius: 24px;
+}
+
+[data-page="grades"] [data-slot="card"]:has([data-grade-card]) [data-grade-card]:active {
+  transform: scale(0.99);
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, var(--md-sys-color-surface-container));
+}
+
+/* Official canary.8 comprehensive lists with manual .border-t rows inside cards. */
+[data-slot="card"]:has(> [data-slot="card-content"] > .border-t) {
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-slot="card"]:has(> [data-slot="card-content"] > .border-t) > [data-slot="card-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 !important;
+}
+
+[data-slot="card"]:has(> [data-slot="card-content"] > .border-t) > [data-slot="card-content"] > * {
+  border-top-width: 0 !important;
+  border-radius: 6px;
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+}
+
+[data-slot="card"]:has(> [data-slot="card-content"] > .border-t) > [data-slot="card-content"] > :first-child {
+  border-start-start-radius: 24px;
+  border-start-end-radius: 24px;
+}
+
+[data-slot="card"]:has(> [data-slot="card-content"] > .border-t) > [data-slot="card-content"] > :last-child {
+  border-end-start-radius: 24px;
+  border-end-end-radius: 24px;
+}
+
 /* Stock API v1 settings, profile, and all SettingsSection headers (with or without data-settings-section). */
 :is([data-page="settings"], [data-page="me"]) > section,
 [data-settings-section],

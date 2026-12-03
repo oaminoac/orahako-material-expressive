@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import {
@@ -8,6 +8,7 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   Search,
   Settings,
   Sparkles,
@@ -342,11 +343,55 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
     [location, uiSnapshot, locale, navRevision, resolveChrome]
   )
 
+  const pagePullRefresh = (
+    chrome.activePage as
+      | (PluginPageContribution & {
+          readonly pullRefresh?: {
+            readonly onRefresh: () => Promise<void> | void
+            readonly gesture?: boolean
+          }
+        })
+      | undefined
+  )?.pullRefresh
+  const [refreshing, setRefreshing] = useState(false)
+  const refreshingRef = useRef(false)
+  const refreshTokenRef = useRef(0)
+
   useEffect(() => {
+    refreshTokenRef.current += 1
+    refreshingRef.current = false
+    setRefreshing(false)
     if (typeof window !== "undefined") {
       window.scrollTo?.(0, 0)
     }
   }, [chrome.routeKey])
+
+  useEffect(() => {
+    return () => {
+      refreshTokenRef.current += 1
+      refreshingRef.current = false
+    }
+  }, [])
+
+  const handlePageRefresh = useCallback(() => {
+    if (!pagePullRefresh || refreshingRef.current) return
+    void haptics.perform("tap")
+    refreshingRef.current = true
+    setRefreshing(true)
+    const token = ++refreshTokenRef.current
+    void (async () => {
+      try {
+        await pagePullRefresh.onRefresh()
+      } catch {
+        // The owning page reports refresh errors.
+      } finally {
+        if (refreshTokenRef.current === token) {
+          refreshingRef.current = false
+          setRefreshing(false)
+        }
+      }
+    })()
+  }, [haptics, pagePullRefresh])
 
   useEffect(() => {
     if (typeof document === "undefined" || !document.documentElement?.style) return
@@ -678,7 +723,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
             }}
           >
             <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 md:px-7">
-            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
               {chrome.showBack ? (
                 <button
                   type="button"
@@ -736,12 +781,12 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                   alignItems: "center",
                   minWidth: 0,
                   overflow: "hidden",
-                  paddingInline: 6,
-                  marginInlineStart: -6,
+                  paddingInline: 3,
+                  marginInline: -3,
                   WebkitMaskImage:
-                    "linear-gradient(90deg, transparent 0%, #000 6px, #000 calc(100% - 6px), transparent 100%)",
+                    "linear-gradient(90deg, transparent 0%, #000 3px, #000 calc(100% - 3px), transparent 100%)",
                   maskImage:
-                    "linear-gradient(90deg, transparent 0%, #000 6px, #000 calc(100% - 6px), transparent 100%)",
+                    "linear-gradient(90deg, transparent 0%, #000 3px, #000 calc(100% - 3px), transparent 100%)",
                 }}
               >
                 <AnimatePresence mode="popLayout" initial={false} custom={navDirection}>
@@ -753,9 +798,9 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                     animate="center"
                     exit="exit"
                     transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                    className="text-[18px] md:text-[20px]"
                     style={{
                       gridArea: "1 / 1",
-                      fontSize: 20,
                       fontWeight: 800,
                       letterSpacing: "-0.025em",
                       overflow: "hidden",
@@ -774,6 +819,38 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
 
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
               {headerActionsNode}
+              {pagePullRefresh ? (
+                <button
+                  type="button"
+                  data-shell-refresh=""
+                  data-shell-refreshing={refreshing ? "" : undefined}
+                  data-shell-refresh-slot={pagePullRefresh.gesture === false ? "all" : "desktop"}
+                  data-m3e-ripple=""
+                  disabled={refreshing}
+                  aria-label={t("shell.refresh")}
+                  title={t("shell.refresh")}
+                  onClick={handlePageRefresh}
+                  className={
+                    pagePullRefresh.gesture === false
+                      ? "inline-flex"
+                      : "hidden md:inline-flex"
+                  }
+                  style={{
+                    width: 40,
+                    height: 40,
+                    border: "none",
+                    borderRadius: 999,
+                    background: "var(--md-sys-color-surface-container-high)",
+                    color: "var(--md-sys-color-on-surface)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: refreshing ? "default" : "pointer",
+                    opacity: refreshing ? 0.72 : 1,
+                  }}
+                >
+                  <RefreshCw size={18} className={refreshing ? "animate-spin" : undefined} />
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="hidden md:inline-flex"
@@ -798,6 +875,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
               </button>
               <button
                 type="button"
+                className="hidden md:inline-flex"
                 data-m3e-ripple=""
                 aria-label={t("shell.openStudio")}
                 onClick={() => {
@@ -810,7 +888,6 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                   border: "none",
                   background: "var(--md-sys-color-tertiary-container)",
                   color: "var(--md-sys-color-on-tertiary-container)",
-                  display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
@@ -820,6 +897,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
               </button>
               <button
                 type="button"
+                className="hidden md:inline-flex"
                 data-m3e-ripple=""
                 aria-label={t("shell.toggleTheme")}
                 onClick={() => {
@@ -832,7 +910,6 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                   border: "none",
                   background: "var(--md-sys-color-secondary-container)",
                   color: "var(--md-sys-color-on-secondary-container)",
-                  display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
@@ -1108,6 +1185,62 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
                 color: "var(--md-sys-color-on-surface)",
               }}
             >
+              {/* Quick theme & studio pills moved from mobile topbar so page titles & filters stay spacious */}
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <button
+                  type="button"
+                  data-m3e-ripple=""
+                  aria-label={t("shell.openStudio")}
+                  onClick={() => {
+                    void haptics.perform("tap")
+                    setDrawerOpen(false)
+                    openStudio()
+                  }}
+                  style={{
+                    flex: 1,
+                    height: 40,
+                    paddingInline: 14,
+                    border: "none",
+                    borderRadius: 999,
+                    background: "var(--md-sys-color-tertiary-container)",
+                    color: "var(--md-sys-color-on-tertiary-container)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Palette size={16} />
+                  <span className="truncate">{t("shell.openStudio")}</span>
+                </button>
+                <button
+                  type="button"
+                  data-m3e-ripple=""
+                  aria-label={t("shell.toggleTheme")}
+                  onClick={() => {
+                    void haptics.perform(isDark ? "toggleOff" : "toggleOn")
+                    setColorMode(isDark ? "light" : "dark")
+                  }}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    flexShrink: 0,
+                    border: "none",
+                    borderRadius: 999,
+                    background: "var(--md-sys-color-secondary-container)",
+                    color: "var(--md-sys-color-on-secondary-container)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  {isDark ? <Moon size={17} /> : <Sun size={17} />}
+                </button>
+              </div>
               {/* Primary shortcuts: clean editorial hierarchy without heavy boxes */}
               {drawerSections.primaryItems.length > 0 ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

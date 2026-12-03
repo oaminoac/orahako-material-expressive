@@ -23,6 +23,7 @@ export const expressiveDictionary = defineDictionary({
       more: "更多",
       empty: "暂无可显示页面",
       quickActions: "快捷操作",
+      refresh: "刷新",
     },
     studio: {
       colorSection: "HCT 2025 动态色彩引擎",
@@ -77,6 +78,7 @@ export const expressiveDictionary = defineDictionary({
       more: "More",
       empty: "No pages available",
       quickActions: "Quick Actions",
+      refresh: "Refresh",
     },
     studio: {
       colorSection: "HCT 2025 Dynamic Color Engine",
