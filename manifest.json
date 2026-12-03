@@ -1,7 +1,7 @@
 {
   "id": "community.material-expressive",
   "name": "Material 3 Expressive",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "apiVersion": 1,
   "kind": "shell",
   "entry": "dist/index.js",

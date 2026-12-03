@@ -97,6 +97,7 @@ export interface ExpressiveShellInject {
     readonly avatarUrl: ObservableSource<string | null>
     readonly session: ObservableSource<ExpressiveShellSessionSnapshot | null>
     readonly studentProfile: ObservableSource<ExpressiveShellStudentProfile | null>
+    readonly providerId: ObservableSource<string | null>
   }
   readonly haptics: ExpressiveHapticsController
   readonly resolveChrome: (
@@ -287,6 +288,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
   useAvatarUrl,
   useSession,
   useStudentProfile,
+  useProviderId,
   haptics,
   resolveChrome,
   setColorMode,
@@ -303,7 +305,7 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
   const avatarUrl = useAvatarUrl()
   const sessionSnapshot = useSession()
   const studentProfile = useStudentProfile()
-
+  const providerId = useProviderId()
   useEffect(() => {
     if (typeof document === "undefined") return
     const root = document.documentElement
@@ -857,7 +859,8 @@ export const ExpressiveShell: SlotComponent<ExpressiveShellProps> = ({
           style={{ willChange: "transform, opacity" }}
           className={chrome.fullscreen ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-6xl flex-1 p-4 md:p-7"}
         >
-          {chrome.activePage?.route === "ecard" || chrome.activePage?.pluginId === "orahako.ecard" ? (
+          {providerId === "ysu" &&
+          (chrome.activePage?.route === "ecard" || chrome.activePage?.pluginId === "orahako.ecard") ? (
             <div data-m3e-ecard-wrap="" className="mx-auto flex w-full max-w-xl flex-col gap-5">
               <div data-m3e-ecard-hero="" className="mx-auto w-full max-w-[440px]">
                 <div className="overflow-hidden rounded-[18px] shadow-[0_18px_40px_-14px_rgba(24,86,153,0.32),0_3px_10px_rgba(15,23,42,0.08)] ring-1 ring-black/8 transition-transform duration-300 hover:-translate-y-0.5 dark:shadow-[0_18px_44px_-12px_rgba(0,0,0,0.65)] dark:ring-white/15">

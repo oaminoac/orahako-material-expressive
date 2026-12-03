@@ -17,6 +17,7 @@ export type NativeHapticEffect =
 export interface ExpressiveHapticsController {
   perform(effect: NativeHapticEffect): Promise<boolean>
   isAvailable(): boolean
+  dispose(): void
 }
 
 const WEB_VIBRATE_PATTERNS: Record<NativeHapticEffect, number | number[]> = {
@@ -48,6 +49,13 @@ function detectWebHapticMode(): "ios-switch" | "vibrate" | null {
   return null
 }
 
+const IOS_HAPTIC_HOST_ATTR = "data-m3e-ios-haptic-host"
+
+function cleanupIosHapticHost(): void {
+  if (typeof document === "undefined") return
+  document.querySelectorAll(`[${IOS_HAPTIC_HOST_ATTR}]`).forEach((node) => node.remove())
+}
+
 function performWebHaptic(effect: NativeHapticEffect): boolean {
   const mode = detectWebHapticMode()
   if (mode === "ios-switch") {
@@ -55,6 +63,7 @@ function performWebHaptic(effect: NativeHapticEffect): boolean {
     let label = document.querySelector<HTMLLabelElement>(`label[for="${IOS_HAPTIC_SWITCH_ID}"]`)
     if (!label) {
       const host = document.createElement("div")
+      host.setAttribute(IOS_HAPTIC_HOST_ATTR, "")
       host.setAttribute("aria-hidden", "true")
       host.style.cssText =
         "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden;"
@@ -90,6 +99,9 @@ export function createExpressiveHapticsController(
 
   return {
     isAvailable,
+    dispose() {
+      cleanupIosHapticHost()
+    },
     async perform(effect) {
       if (!isEnabled() || !isAvailable()) return false
       if (!hasNativeHaptics()) {

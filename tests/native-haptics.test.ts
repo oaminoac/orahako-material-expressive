@@ -89,4 +89,53 @@ describe("Expressive Android haptics", () => {
       store.dispose()
     }
   })
+
+  it("removes the hidden iOS web haptic switch host on dispose", async () => {
+    const origNavigator = globalThis.navigator
+    const origDocument = globalThis.document
+    const removed: unknown[] = []
+    let appended: Record<string, unknown> | null = null
+    const makeEl = (tag: string) => ({
+      tag,
+      attrs: new Map<string, string>(),
+      style: { cssText: "" },
+      setAttribute(k: string, v: string) {
+        this.attrs.set(k, v)
+      },
+      append() {},
+      click: vi.fn(),
+      remove() {
+        removed.push(this)
+        if (appended === this) appended = null
+      },
+    })
+    const fakeDoc = {
+      body: {
+        append(node: Record<string, unknown>) {
+          appended = node
+        },
+      },
+      createElement: (tag: string) => makeEl(tag),
+      querySelector: () => null,
+      querySelectorAll: (sel: string) =>
+        sel === "[data-m3e-ios-haptic-host]" && appended ? [appended] : [],
+    }
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { userAgent: "iPhone", platform: "iPhone", maxTouchPoints: 5 },
+    })
+    Object.defineProperty(globalThis, "document", { configurable: true, value: fakeDoc })
+    try {
+      const { controller } = fixture(false, false)
+      expect(controller.isAvailable()).toBe(true)
+      await expect(controller.perform("tap")).resolves.toBe(true)
+      expect(appended).not.toBeNull()
+      controller.dispose()
+      expect(removed).toHaveLength(1)
+      expect(appended).toBeNull()
+    } finally {
+      Object.defineProperty(globalThis, "navigator", { configurable: true, value: origNavigator })
+      Object.defineProperty(globalThis, "document", { configurable: true, value: origDocument })
+    }
+  })
 })

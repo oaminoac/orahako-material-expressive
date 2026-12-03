@@ -108,51 +108,6 @@ const STATIC_NULL_APPEARANCE_SOURCE: ObservableSource<AppearanceSnapshot | null>
   subscribe: () => () => undefined,
 }
 const AVATAR_FILE_KEY = "avatar-image.jpg"
-const AVATAR_IDB_DATABASES = ["orahako-profile-media", "orahako-media"] as const
-
-async function readBlobFromIdb(dbName: string, key: string): Promise<Blob | null> {
-  if (typeof indexedDB === "undefined") return null
-  return new Promise((resolve) => {
-    let req: IDBOpenDBRequest
-    try {
-      req = indexedDB.open(dbName, 1)
-    } catch {
-      resolve(null)
-      return
-    }
-    req.onupgradeneeded = () => {
-      const db = req.result
-      if (!db.objectStoreNames.contains("files")) {
-        db.createObjectStore("files", { keyPath: "key" })
-      }
-    }
-    req.onerror = () => resolve(null)
-    req.onsuccess = () => {
-      const db = req.result
-      try {
-        if (!db.objectStoreNames.contains("files")) {
-          db.close()
-          resolve(null)
-          return
-        }
-        const tx = db.transaction("files", "readonly")
-        const getReq = tx.objectStore("files").get(key)
-        getReq.onerror = () => {
-          db.close()
-          resolve(null)
-        }
-        getReq.onsuccess = () => {
-          const record = getReq.result as { readonly blob?: Blob } | undefined
-          db.close()
-          resolve(record?.blob instanceof Blob ? record.blob : null)
-        }
-      } catch {
-        db.close()
-        resolve(null)
-      }
-    }
-  })
-}
 
 function probeImageLoads(url: string): Promise<boolean> {
   if (typeof Image === "undefined") return Promise.resolve(true)
@@ -164,44 +119,7 @@ function probeImageLoads(url: string): Promise<boolean> {
   })
 }
 
-async function readCapacitorGlobalAvatarUrl(): Promise<string | null> {
-  if (typeof window === "undefined" || !("Capacitor" in window)) return null
-  const cap: unknown = window.Capacitor
-  if (!cap || typeof cap !== "object") return null
-  const isNativePlatform =
-    "isNativePlatform" in cap && typeof cap.isNativePlatform === "function"
-      ? cap.isNativePlatform
-      : null
-  const convertFileSrc =
-    "convertFileSrc" in cap && typeof cap.convertFileSrc === "function" ? cap.convertFileSrc : null
-  const plugins = "Plugins" in cap && cap.Plugins && typeof cap.Plugins === "object" ? cap.Plugins : null
-  const fs =
-    plugins && "Filesystem" in plugins && plugins.Filesystem && typeof plugins.Filesystem === "object"
-      ? plugins.Filesystem
-      : null
-  const getUri = fs && "getUri" in fs && typeof fs.getUri === "function" ? fs.getUri : null
-  const stat = fs && "stat" in fs && typeof fs.stat === "function" ? fs.stat : null
-  if (!isNativePlatform || !isNativePlatform.call(cap) || !getUri || !convertFileSrc) return null
-  try {
-    if (stat) {
-      await stat.call(fs, { path: AVATAR_FILE_KEY, directory: "DATA" })
-    }
-    const result: unknown = await getUri.call(fs, { path: AVATAR_FILE_KEY, directory: "DATA" })
-    const uri =
-      result && typeof result === "object" && "uri" in result && typeof result.uri === "string"
-        ? result.uri
-        : null
-    if (!uri) return null
-    const converted: unknown = convertFileSrc.call(cap, uri)
-    if (typeof converted !== "string" || converted.length === 0) return null
-    const url = `${converted}?t=${Date.now()}`
-    return (await probeImageLoads(url)) ? url : null
-  } catch {
-    return null
-  }
-}
-
-function createResilientAvatarSource(ctx: {
+function createSdkAvatarSource(ctx: {
   readonly profile?: OptionalProfileService
   readonly router?: { readonly current?: ObservableSource<RouteLocation> }
   readonly storage?: {
@@ -212,7 +130,6 @@ function createResilientAvatarSource(ctx: {
   readonly on?: (event: string, listener: (...args: unknown[]) => void) => () => void
 }): { readonly source: ObservableSource<string | null>; readonly dispose: () => void } {
   let currentUrl: string | null = null
-  let ownedObjectUrl: string | null = null
   let unsubProfile: (() => void) | null = null
   let disposed = false
   let loadSeq = 0
@@ -228,41 +145,24 @@ function createResilientAvatarSource(ctx: {
     const seq = ++loadSeq
     if (disposed || ctx.profile?.avatarUrl?.getSnapshot()) return
     try {
-      const nativeUrl = await ctx.storage?.mediaFs?.getFileUrl(AVATAR_FILE_KEY)
+      const mediaUrl = await ctx.storage?.mediaFs?.getFileUrl(AVATAR_FILE_KEY)
       if (
         !disposed &&
         seq === loadSeq &&
-        nativeUrl &&
+        mediaUrl &&
         !ctx.profile?.avatarUrl?.getSnapshot() &&
-        (await probeImageLoads(nativeUrl))
+        (await probeImageLoads(mediaUrl))
       ) {
-        emit(nativeUrl)
+        emit(mediaUrl)
         return
       }
     } catch {
-      // Ignore unavailable native media storage.
-    }
-    const capUrl = await readCapacitorGlobalAvatarUrl()
-    if (!disposed && seq === loadSeq && capUrl && !ctx.profile?.avatarUrl?.getSnapshot()) {
-      emit(capUrl)
-      return
-    }
-    for (const dbName of AVATAR_IDB_DATABASES) {
-      if (disposed || seq !== loadSeq || ctx.profile?.avatarUrl?.getSnapshot()) return
-      const blob = await readBlobFromIdb(dbName, AVATAR_FILE_KEY)
-      if (blob && !disposed && seq === loadSeq && !ctx.profile?.avatarUrl?.getSnapshot()) {
-        const nextObjUrl = URL.createObjectURL(blob)
-        if (ownedObjectUrl) URL.revokeObjectURL(ownedObjectUrl)
-        ownedObjectUrl = nextObjUrl
-        emit(nextObjUrl)
-        return
-      }
+      // Ignore unavailable SDK media storage.
     }
     if (!disposed && seq === loadSeq && !ctx.profile?.avatarUrl?.getSnapshot()) {
       emit(null)
     }
   }
-
   const bindProfile = () => {
     unsubProfile?.()
     unsubProfile = null
@@ -309,10 +209,6 @@ function createResilientAvatarSource(ctx: {
       unsubService?.()
       unsubRouter?.()
       listeners.clear()
-      if (ownedObjectUrl) {
-        URL.revokeObjectURL(ownedObjectUrl)
-        ownedObjectUrl = null
-      }
     },
   }
 }
@@ -323,6 +219,11 @@ const STATIC_NULL_STUDENT_SOURCE: ObservableSource<OptionalStudentProfile | null
 }
 
 const STATIC_NULL_SESSION_SOURCE: ObservableSource<OptionalSessionSnapshot | null> = {
+  getSnapshot: () => null,
+  subscribe: () => () => undefined,
+}
+
+const STATIC_NULL_PROVIDER_ID_SOURCE: ObservableSource<string | null> = {
   getSnapshot: () => null,
   subscribe: () => () => undefined,
 }
@@ -372,6 +273,7 @@ export const materialExpressivePlugin = definePlugin({
       ctx.native,
       () => store.source.getSnapshot().hapticsEnabled
     )
+    ctx.effect(() => () => haptics.dispose())
 
     const appearanceSource: ObservableSource<AppearanceSnapshot | null> = ctx.appearance
       ? {
@@ -380,14 +282,22 @@ export const materialExpressivePlugin = definePlugin({
         }
       : STATIC_NULL_APPEARANCE_SOURCE
 
-    const resilientAvatar = createResilientAvatarSource(
-      ctx as unknown as Parameters<typeof createResilientAvatarSource>[0]
+    const sdkAvatar = createSdkAvatarSource(
+      ctx as unknown as Parameters<typeof createSdkAvatarSource>[0]
     )
-    ctx.effect(() => () => resilientAvatar.dispose())
-    const avatarUrlSource: ObservableSource<string | null> = resilientAvatar.source
+    ctx.effect(() => () => sdkAvatar.dispose())
+    const avatarUrlSource: ObservableSource<string | null> = sdkAvatar.source
     const sessionSource: ObservableSource<OptionalSessionSnapshot | null> =
       ctx.session?.state ?? STATIC_NULL_SESSION_SOURCE
-
+    const providerIdSource: ObservableSource<string | null> = ctx.provider
+      ? {
+          getSnapshot: () =>
+            ctx.provider?.state?.getSnapshot()?.provider?.id ??
+            ctx.provider?.getSnapshot?.()?.provider?.id ??
+            null,
+          subscribe: (listener) => ctx.provider?.state?.subscribe(listener) ?? (() => undefined),
+        }
+      : STATIC_NULL_PROVIDER_ID_SOURCE
     let studentProfileSource: ObservableSource<OptionalStudentProfile | null> =
       STATIC_NULL_STUDENT_SOURCE
     if (ctx.query?.source && ctx.provider?.getSnapshot && ctx.session?.state) {
@@ -617,6 +527,7 @@ export const materialExpressivePlugin = definePlugin({
             avatarUrl: avatarUrlSource,
             session: sessionSource,
             studentProfile: studentProfileSource,
+            providerId: providerIdSource,
           },
           haptics,
           resolveChrome,
