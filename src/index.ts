@@ -6,9 +6,7 @@ import {
   type AppearanceColorMode,
   type AppearanceSnapshot,
   type ObservableSource,
-  type PluginAppNavigationDefinition,
   type PluginLocale,
-  type PluginNavigationContribution,
   type PluginPageContribution,
   type PluginUIServiceSnapshot,
   type RouteLocation,
@@ -21,12 +19,12 @@ import { expressiveDictionary } from "./dictionary"
 import {
   ExpressiveShell,
   expressiveShellChildren,
-  type ExpressiveNavItem,
   type ExpressiveShellChrome,
   type ExpressiveShellInject,
 } from "./expressive-shell"
 import { createExpressiveHapticsController } from "./haptics"
 import { ExpressiveLabPage } from "./lab-page"
+import { buildShellNavigation, type AppNavContribution } from "./navigation"
 import { ExpressiveRuntimeOverlay } from "./overlay"
 import { ExpressivePluginIcon } from "./plugin-icon"
 import { expressiveStore } from "./store"
@@ -227,7 +225,6 @@ const STATIC_NULL_PROVIDER_ID_SOURCE: ObservableSource<string | null> = {
   getSnapshot: () => null,
   subscribe: () => () => undefined,
 }
-type AppNavContribution = PluginNavigationContribution & PluginAppNavigationDefinition
 
 function resolveActivePage(
   location: RouteLocation,
@@ -421,59 +418,13 @@ export const materialExpressivePlugin = definePlugin({
         () => ctx.navigation.primary()
       )
       const appNav = ctx.navigation.forScope<AppNavContribution>("app")
-      const sortedNav = [...appNav].sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
-
-      const navItems: ExpressiveNavItem[] = sortedNav.map((item) => {
-        const title = resolveContributionText({
-          key: item.titleKey,
-          literal: item.title,
-          fallback: item.id,
-          locale,
-          pluginId: item.pluginId,
-          i18n: ctx.i18n,
-        })
-        const href = ctx.router.href({
-          pluginId: item.pluginId,
-          pageId: item.page,
-          params: item.params,
-        })
-        const isActive =
-          activePage?.pluginId === item.pluginId && activePage?.id === item.page
-        return {
-          id: item.id,
-          pluginId: item.pluginId,
-          pageId: item.page,
-          title,
-          href,
-          icon: item.icon,
-          group: item.group,
-          primary: item.primary === true,
-          isActive,
-          onNavigate: () =>
-            ctx.router.push({
-              pluginId: item.pluginId,
-              pageId: item.page,
-              params: item.params,
-            }),
-        }
-      })
-
-      const primarySource = sortedNav.filter((item) => item.primary === true).slice(0, 5)
-      const mobileSource = primarySource.length > 0 ? primarySource : sortedNav.slice(0, 5)
-      const mobileTabs: ExpressiveNavItem[] = mobileSource.map((item) => {
-        const existing = navItems.find(
-          (nav) => nav.pluginId === item.pluginId && nav.id === item.id
-        )!
-        return {
-          ...existing,
-          onNavigate: () =>
-            ctx.router.replace({
-              pluginId: item.pluginId,
-              pageId: item.page,
-              params: item.params,
-            }),
-        }
-      })
+      const { navItems, mobileTabs } = buildShellNavigation(
+        appNav,
+        uiSnapshot.pages,
+        activePage,
+        locale,
+        ctx
+      )
       const pageTitle = activePage
         ? resolveContributionText({
             dictionary: activePage.dictionary,
